@@ -1296,3 +1296,11 @@ synthèse et sont nommées ainsi ; elles servent d'ambiance, pas de preuve.
   faune fixe garantie (étoiles, oursins du sable) peut tomber sous un bloc ;
   le tapis d'oursins « milieu déséquilibré » n'est pas mis en récit (à
   décider avec le groupe) ; mouvement des algues jugé sur images fixes.
+
+## 30/11/2026 — massif central retiré (Claude, demande de Romain)
+
+Retour de Romain sur le récif : le grand massif du centre (deux blocs portant
+une dalle) « fait un peu trop ». Retiré de `scene/RockReef.js`, avec ce qui ne
+servait qu'à lui (dalle, assise commune). Restent le massif de droite et les
+trois silhouettes au large ; les laminaires et fucus refaits ne changent pas.
+Vérifié : 46/46 tests, build OK, capture avant / après.

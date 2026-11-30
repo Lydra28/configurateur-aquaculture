@@ -13,39 +13,23 @@ import { leafLight } from './leafLight.js'
  * Romain le 30/11/2026 (« roche-… », « roche-vie-… », « oursins-roche-… »).
  *
  * Les roches d'origine (`Rocks.js`) sont des blocs isolés, semés. Ici les
- * blocs s'empilent : deux gros portent une dalle (la fenêtre où l'on voit le
- * sable derrière), un grand ferme le fond, des moyens et un éboulis garnissent
- * le pied. La roche est vivante (matière de `reefRock.js`) et porte ce qui
- * s'y accroche (`reefLife.js`) : laminaires sur le dessus, fucus, anémones,
- * oursins dans les creux.
+ * blocs se serrent, avec un éboulis au pied. La roche est vivante (matière de
+ * `reefRock.js`) et porte ce qui s'y accroche (`reefLife.js`) : laminaires
+ * sur le dessus, fucus, anémones, oursins dans les creux.
  *
- * Planté par rapport au regard, une fois le cap verrouillé : un massif
- * principal au centre-droit, un second à droite, trois simples silhouettes
- * au large. S'AJOUTE au décor : `group.visible = false` le retire.
+ * Planté par rapport au regard, une fois le cap verrouillé : un massif à
+ * droite du cadre et trois simples silhouettes au large. S'AJOUTE au décor :
+ * `group.visible = false` le retire.
+ * (Retiré le 30/11/2026 à la demande de Romain : un grand massif au centre,
+ * deux blocs portant une dalle — « un peu trop ».)
  *
  * Récit : quand le milieu se dégrade, la roche perd ses couleurs et s'envase,
  * les laminaires reculent, les anémones se ferment.
  */
 
 // u = mètres vers la droite de l'écran, v = vers le large, autour du centre
-// du massif ; s = demi-axes du bloc ; lift = hauteur de son centre au-dessus
-// de l'assise (sinon posé, enterré d'un quart) ; core = assise commune ;
-// size = facteur d'échelle de tout le gabarit.
-const MAIN = {
-  da: 0.2, r: 72, size: 1.3, life: true, scree: 14, pebbles: 34,
-  blocks: [
-    { u: -8, v: 0, s: [5.5, 5.2, 5], core: true },
-    { u: 7, v: 1, s: [5, 4.4, 5], core: true },
-    // la dalle posée sur les deux : dessous, la fenêtre
-    { u: -0.5, v: 0.5, s: [8, 1.6, 4.2], lift: 8.6, tilt: -0.07, core: true },
-    { u: 2, v: 9, s: [7, 6.6, 6.5], core: true },
-    { u: -15, v: -3, s: [3.4, 2.8, 3.2] },
-    { u: 14, v: -2, s: [3.8, 3, 3.5] },
-    { u: 3.5, v: -6.5, s: [2.6, 1.9, 2.4] },
-    { u: -19, v: 5, s: [4.5, 3.6, 4] },
-  ],
-}
-const SECOND = {
+// du massif ; s = demi-axes du bloc ; size = facteur d'échelle du gabarit.
+const MASSIF = {
   da: 0.7, r: 86, size: 1.25, life: true, scree: 8, pebbles: 14,
   blocks: [
     { u: 0, v: 0, s: [5, 4.6, 4.6] },
@@ -79,23 +63,16 @@ export class RockReef {
     const cx = Math.cos(angle) * spec.r, cz = Math.sin(angle) * spec.r
     const place = (u, v) => ({ x: cx - Math.sin(angle) * u + Math.cos(angle) * v, z: cz + Math.cos(angle) * u + Math.sin(angle) * v })
     const k = spec.size ?? 1
-    const pieces = spec.blocks.map((b) => ({
-      ...b, ...place(b.u * k, b.v * k), s: b.s.map((axis) => axis * k), lift: b.lift && b.lift * k,
-    }))
+    const pieces = spec.blocks.map((b) => ({ ...place(b.u * k, b.v * k), s: b.s.map((axis) => axis * k) }))
     for (let i = 0; i < (spec.scree ?? 0) + (spec.pebbles ?? 0); i++) {
       const size = i < spec.scree ? 0.7 + rnd() * 1.1 : 0.22 + rnd() * 0.33
       pieces.push({ ...place((-24 + rnd() * 46) * k, (-10 + rnd() * 13) * k), s: [size, size * 0.75, size * (0.8 + rnd() * 0.4)] })
     }
-    // Assise commune du cœur : la plus basse, pour qu'aucun bloc ne flotte.
-    const core = pieces.filter((p) => p.core)
-    const base = core.length ? Math.min(...core.map((p) => floorHeight(p.x, p.z))) : 0
-    // le grand axe d'une dalle suit la largeur du massif
-    const alongU = Math.atan2(-Math.cos(angle), -Math.sin(angle))
     const dummy = new THREE.Object3D()
     return pieces.map((p) => {
-      const ground = p.core ? base : floorHeight(p.x, p.z)
-      dummy.position.set(p.x, FLOOR_Y + ground + (p.lift ?? p.s[1] * 0.72), p.z)
-      dummy.rotation.set((rnd() - 0.5) * 0.3, p.lift ? alongU : rnd() * Math.PI * 2, p.tilt ?? (rnd() - 0.5) * 0.3)
+      // posé sur le sable, enterré d'un quart
+      dummy.position.set(p.x, FLOOR_Y + floorHeight(p.x, p.z) + p.s[1] * 0.72, p.z)
+      dummy.rotation.set((rnd() - 0.5) * 0.3, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.3)
       dummy.scale.set(p.s[0], p.s[1], p.s[2])
       dummy.updateMatrix()
       return {
@@ -120,7 +97,7 @@ export class RockReef {
       })),
     }))
     const boulders = VARIANTS.map(createBoulder)
-    const blocks = [MAIN, SECOND, ...far].flatMap((spec) => this._layout(spec, viewAngle, rnd))
+    const blocks = [MASSIF, ...far].flatMap((spec) => this._layout(spec, viewAngle, rnd))
     blocks.forEach((block, i) => { block.radiusAt = boulders[i % boulders.length].radiusAt })
     this.footprints = blocks.filter((b) => b.footprint.radius > 2).map((b) => b.footprint)
 
