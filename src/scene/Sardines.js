@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { clamp, lerp, damp } from '../core/math.js'
+import { clamp, lerp } from '../core/math.js'
 
 /**
  * Faune mobile — banc de sardines (références « sardine 1 » et « banc de
@@ -18,10 +18,13 @@ import { clamp, lerp, damp } from '../core/math.js'
  * Deux bancs déphasés : il y en a presque toujours un dans le champ.
  *
  * Forme du banc (30/11/2026, d'après une vidéo de banc fournie par Romain) :
- * un banc n'est pas une boule fixe. Il TOURNE sur lui-même comme un
- * tourbillon, s'étire puis se ramasse, se creuse en deux lobes et se referme ;
- * et ses éclats arrivent par zones, quand tout un pan présente ses flancs à
- * la lumière. `liveliness` à 0 fige la forme (un ellipsoïde, orienté selon la
+ * un banc n'est pas une boule fixe. Il tourne comme une TORNADE : chaque
+ * poisson nage en cercle autour d'un axe vertical, le cœur plus vite que le
+ * bord ; la colonne s'étire en hauteur en se resserrant, puis s'élargit et
+ * s'évase vers le haut. Les éclats arrivent par zones tout seuls : à chaque
+ * instant, un seul pan du cercle présente ses flancs à la lumière.
+ * (Premier essai rejeté par Romain : rotation autour de l'axe de nage +
+ * roulis de chaque poisson — les sardines « tournaient sur elles-mêmes ».) `liveliness` à 0 fige la forme (un ellipsoïde, orienté selon la
  * nage et non plus selon le monde comme à l'origine).
  *
  * Récit (applyEcosystem) : le banc vit d'oxygène. Quand l'O₂ chute, le banc
@@ -176,7 +179,8 @@ export class Sardines {
         sideOffset: (s - (schools - 1) / 2) * 0.3,
         bob: rnd() * 6.28,
         // phases propres de la forme : chaque banc respire à son rythme
-        shape: [rnd() * 6.28, rnd() * 6.28, rnd() * 6.28],
+        shape: [rnd() * 6.28, rnd() * 6.28],
+        swirl: rnd() * 6.28,
         prev: new THREE.Vector3(),
         yaw: 0,
         hasPrev: false,
@@ -262,15 +266,14 @@ export class Sardines {
       }
       school.prev.set(cx, cy, cz)
 
-      // Forme du moment : étirement le long de la nage (le volume se
-      // conserve à peu près : plus long = plus mince), écart des deux lobes,
-      // angle du tourbillon.
+      // Forme du moment : `stretch` > 1 = colonne haute et serrée, < 1 =
+      // large et basse (le volume se conserve à peu près).
       const live = this.liveliness
       const t = this._shapeTime
-      const stretch = 1 + live * (0.38 * Math.sin(t * 0.23 + school.shape[0]) + 0.16 * Math.sin(t * 0.61 + school.shape[1]))
-      const split = live * 3.2 * Math.max(0, Math.sin(t * 0.17 + school.shape[2])) ** 2
-      const cosY = Math.cos(school.yaw), sinY = Math.sin(school.yaw)
-      centers.push({ x: cx, y: cy, z: cz, school, stretch, thin: 1 / Math.sqrt(stretch), split, swirl: live * t * 0.42, cosY, sinY })
+      // angle cumulé : changer le réglage en route ralentit la ronde sans la faire sauter
+      school.swirl += live * dt * this._pace
+      const stretch = 1 + live * (0.34 * Math.sin(t * 0.23 + school.shape[0]) + 0.14 * Math.sin(t * 0.61 + school.shape[1]))
+      centers.push({ x: cx, y: cy, z: cz, school, stretch, thin: 1 / Math.sqrt(stretch), swirl: school.swirl, dir: s % 2 ? -1 : 1 })
     }
 
     let drawn = 0
@@ -283,22 +286,22 @@ export class Sardines {
       const w = elapsed * f.wobbleSpeed + f.wobble
       const spread = this._spread
 
-      // Ancrage dans le repère du banc (a = le long de la nage, v = vertical,
-      // s = travers), tourné par le tourbillon autour de l'axe de nage.
-      const angle = c.swirl * f.swirl
-      const cosA = Math.cos(angle), sinA = Math.sin(angle)
-      const a = (f.ox * c.stretch + Math.sign(f.ox) * c.split) * spread
-      const v = (f.oy * cosA - f.oz * 0.5 * sinA) * c.thin * spread
-      const side = (f.oy * 2 * sinA + f.oz * cosA) * c.thin * spread
-      const x = c.x + a * c.cosY + side * c.sinY + Math.sin(w) * 0.9
-      const y = c.y + v + Math.sin(w * 1.31) * 0.5
-      const z = c.z - a * c.sinY + side * c.cosY + Math.cos(w * 0.83) * 0.9
+      // Tornade : l'ancrage (ox, oz) tourne autour de l'axe vertical du banc,
+      // le cœur plus vite que le bord ; la colonne s'évase vers le haut.
+      const radius0 = Math.hypot(f.ox, f.oz)
+      const angle = Math.atan2(f.oz, f.ox) + c.dir * c.swirl * f.swirl * 0.5 / (0.5 + radius0 / 5)
+      const radius = radius0 * c.thin * (1 + 0.14 * f.oy) * spread
+      const x = c.x + Math.cos(angle) * radius + Math.sin(w) * 0.6
+      // Dispersé (peu d'oxygène), le banc s'étale surtout en largeur ; et
+      // aucun poisson ne sort de l'eau.
+      const y = Math.min(-1.5, c.y + f.oy * 1.5 * c.stretch * Math.sqrt(spread) + Math.sin(w * 1.31) * 0.4)
+      const z = c.z + Math.sin(angle) * radius + Math.cos(w * 0.83) * 0.6
 
-      // cap : celui du banc + jitter individuel
-      const yaw = school.yaw + Math.sin(w * 0.7) * 0.22 * spread
-      // Une onde de roulis remonte le banc : tout un pan montre ses flancs à
-      // la lumière en même temps — les éclats arrivent par zones.
-      const roll = this.liveliness * 0.5 * Math.sin(elapsed * 1.1 - f.ox * 0.55 + school.bob)
+      // cap : tangent au cercle (figé, le banc reprend son cap de croisière)
+      const tangent = Math.atan2(-c.dir * Math.cos(angle), -c.dir * Math.sin(angle))
+      const yaw = (this.liveliness > 0.05 ? tangent : school.yaw) + Math.sin(w * 0.7) * 0.22 * spread
+      // penché vers l'intérieur du virage, comme tout ce qui tourne
+      const roll = -c.dir * 0.22 * Math.min(1, this.liveliness)
 
       this._dummy.position.set(x, y, z)
       this._dummy.rotation.set(roll, yaw, Math.sin(w * 1.1) * 0.12)

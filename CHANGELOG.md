@@ -1203,3 +1203,41 @@ saumons en cage (4), truite (2), esturgeon (4), étoiles, oursins, crabes (11).
   d'élevage inchangées (fuseaux à section en losange), seules couleurs et
   comportements changent ; rayons de la méduse boussole peu lisibles à
   distance ; mouvements jugés sur images fixes ; accord du groupe à obtenir.
+
+## 30/11/2026 — correctifs après retour de Romain sur les animaux (Claude)
+
+Retour : « les références sur le côté droit sont déformées », « les poissons
+n'ont pas changé, dans la cage comme au fond », « les sardines tournent à
+l'horizontale sur elles-mêmes alors que ça doit tourner comme une tornade ».
+
+- **Bord du cadre** (`KelpForest`, `Seagrass`) : la caméra immergée est très
+  grand-angle (champ horizontal ~120°) ; à 1 rad du centre, la perspective
+  étire tout de 1,85 fois en largeur et les lames du kelp s'étalaient à plat.
+  Les plantes y sont amincies de `cos(angle)`. Non traité : laminaires et
+  fucus de `Flora` (placés en coordonnées du monde), roches.
+- **Poissons** (`scene/fishBody.js`, nouveau, partagé par `DemersalFish` et
+  `CagedFish`) : l'étape précédente n'avait changé que les couleurs. Corps
+  rond à 12 côtés au lieu d'un losange, contre-ombrage en cinq bandes, queue
+  à deux lobes, dorsale propre à l'espèce (épineuse du bar, longue et basse
+  de la daurade, reculée de l'esturgeon), anale, pectorales, pelviennes,
+  adipeuse des salmonidés, neuf plaques sur le dos de l'esturgeon, bande
+  rose de la truite. La fabrique était recopiée dans les deux modules : elle
+  ne l'est plus.
+- **Bancs** (`scene/Sardines.js`) : rotation autour d'un axe VERTICAL. Chaque
+  poisson nage en cercle, cap tangent, penché vers l'intérieur ; le cœur
+  tourne plus vite que le bord ; la colonne monte en se resserrant et
+  s'évase vers le haut. Retirés : la rotation autour de l'axe de nage et le
+  roulis par poisson, qui donnaient l'effet « tourne sur elle-même ».
+- Relecture indépendante : rien de bloquant. Corrigés : en eau pauvre en
+  oxygène, le banc dispersé faisait sortir des sardines de l'eau (étalement
+  vertical réduit, plafond à −1,5 m) ; angle de la ronde cumulé (il sautait
+  si le réglage changeait) ; pectorales de l'esturgeon reculées derrière la
+  tête ; ses plaques arrêtées avant la dorsale (même plan). Laissé :
+  `buildFishGeometry` (~105 lignes) et `Sardines.update` à découper.
+- Mesuré (GPU intégré AMD, 1920×1080, 4×, passe immergée) : 6,1 à 6,4 ms
+  avec ce lot, 6,9 à 7,5 sans, au même moment. Une série est sortie à
+  ~49 ms : machine occupée, écartée par un A/B avec `git stash`.
+- Vérifié : 42/42 tests, build OK, gros plans des trois cages et du fond,
+  banc suivi sur 15 s, bord droit avant / après.
+- Limites : la bande rose de la truite se lit mal à distance ; mouvement
+  jugé sur images fixes ; `Sardines.js` dépasse 300 lignes.

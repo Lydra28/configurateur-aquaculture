@@ -252,7 +252,12 @@ export class KelpForest {
         // Marge sous la surface : le panache et l'ondulation montent encore de ~3 m.
         const top = -5 - this._rnd() * 7
         dummy.position.set(x, foot, z)
-        dummy.scale.setScalar((top - foot) / HEIGHT)
+        // Au bord du cadre, la perspective grand-angle étire tout en largeur
+        // (×1,85 à 1 rad) : la colonne y est amincie d'autant, sinon ses
+        // lames s'étalent à plat.
+        const height = (top - foot) / HEIGHT
+        const slim = Math.max(0.5, Math.cos(slot.da))
+        dummy.scale.set(height * slim, height, height * slim)
         dummy.rotation.y = this._rnd() * Math.PI * 2
         dummy.updateMatrix()
         mesh.setMatrixAt(i, dummy.matrix)

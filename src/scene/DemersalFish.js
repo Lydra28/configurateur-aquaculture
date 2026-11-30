@@ -3,6 +3,7 @@ import { clamp, lerp } from '../core/math.js'
 import { FLOOR_Y, floorHeight } from './Underwater.js'
 import { ROCK_RIDGES } from './Rocks.js'
 import { trialMaterial } from '../render/PbrTrial.js'
+import { buildFishGeometry } from './fishBody.js'
 
 /**
  * Poissons de fond — bar européen et daurade royale (références « bar 1 » et
@@ -14,7 +15,7 @@ import { trialMaterial } from '../render/PbrTrial.js'
  * poisson suit un petit circuit propre (orbite locale lente + battement de
  * nage en vertex shader) : aucune trajectoire mutualisée, le fond « vit ».
  *
- * Deux géométries dérivées de la même fabrique fusiforme paramétrée :
+ * Deux géométries dérivées de la fabrique partagée (`fishBody.js`) :
  * - **bar** : allongé, dos gris-ardoise, flanc argenté, dorsale épineuse ;
  * - **daurade** : corps HAUT et ovale, front bombé, gris argenté chaud.
  * Module autonome : mêmes contrats que le reste (applyEcosystem, update).
@@ -26,57 +27,6 @@ function seededRandom(seed) {
     s = (s * 1664525 + 1013904223) >>> 0
     return s / 4294967296
   }
-}
-
-/**
- * Fabrique fusiforme paramétrée (tête +X, longueur 1) : stations
- * [x, demi-hauteur, demi-largeur], couleurs dos/flanc/ventre, nageoires.
- */
-function buildFishGeometry({ stations, back, flank, belly, fin, dorsalSpiny }) {
-  const positions = []
-  const colors = []
-  const indices = []
-
-  for (const [x, h, w] of stations) {
-    positions.push(x, h, 0, x, 0, w, x, -h, 0, x, 0, -w)
-    colors.push(...back, ...flank, ...belly, ...flank)
-  }
-  for (let s = 0; s < stations.length - 1; s++) {
-    const a = s * 4
-    const b = a + 4
-    for (let k = 0; k < 4; k++) {
-      const k2 = (k + 1) % 4
-      indices.push(a + k, b + k, b + k2, a + k, b + k2, a + k2)
-    }
-  }
-
-  const last = stations[stations.length - 1]
-  const ped = positions.length / 3
-  positions.push(last[0], 0, 0, last[0] - 0.17, 0.11, 0, last[0] - 0.09, 0.02, 0)
-  positions.push(last[0], 0, 0, last[0] - 0.17, -0.11, 0, last[0] - 0.09, -0.02, 0)
-  colors.push(...fin, ...fin, ...fin, ...fin, ...fin, ...fin)
-  indices.push(ped, ped + 1, ped + 2, ped + 3, ped + 5, ped + 4)
-
-  // dorsale : épineuse (créneaux) pour le bar, arquée pour la daurade
-  const mid = stations[Math.floor(stations.length / 2) - 1]
-  const dor = positions.length / 3
-  if (dorsalSpiny) {
-    positions.push(mid[0] + 0.16, mid[1], 0, mid[0] + 0.06, mid[1] + 0.09, 0, mid[0] - 0.04, mid[1], 0)
-    positions.push(mid[0] - 0.06, mid[1], 0, mid[0] - 0.14, mid[1] + 0.07, 0, mid[0] - 0.22, mid[1], 0)
-    colors.push(...fin, ...fin, ...fin, ...fin, ...fin, ...fin)
-    indices.push(dor, dor + 1, dor + 2, dor + 3, dor + 4, dor + 5)
-  } else {
-    positions.push(mid[0] + 0.18, mid[1], 0, mid[0] - 0.02, mid[1] + 0.11, 0, mid[0] - 0.24, mid[1] - 0.02, 0)
-    colors.push(...fin, ...fin, ...fin)
-    indices.push(dor, dor + 1, dor + 2)
-  }
-
-  const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
-  geometry.setIndex(indices)
-  geometry.computeVertexNormals()
-  return geometry
 }
 
 const SPECIES = {
@@ -97,7 +47,7 @@ const SPECIES = {
     flank: [0.56, 0.60, 0.62],
     belly: [0.84, 0.86, 0.86],
     fin: [0.26, 0.30, 0.32],
-    dorsalSpiny: true,
+    dorsal: 'spiny',
     length: 2.2,
   },
   daurade: {
@@ -114,7 +64,8 @@ const SPECIES = {
     flank: [0.66, 0.64, 0.50],
     belly: [0.86, 0.85, 0.78],
     fin: [0.30, 0.30, 0.24],
-    dorsalSpiny: false,
+    dorsal: 'long',
+    tailSpan: 0.17,
     // Elle fouille le fond : avance par à-coups, s'arrête tête en bas, repart.
     forage: true,
     length: 1.8,

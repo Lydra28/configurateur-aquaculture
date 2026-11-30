@@ -196,12 +196,13 @@ export class Seagrass {
     const dummy = new THREE.Object3D()
     for (const { mesh, shades } of this._pops) {
       for (let i = 0; i < TUFTS_PER_VARIANT; i++) {
-        let x = 0, z = 0, placed = false
+        let x = 0, z = 0, da = 0, placed = false
         // Tirage par rejet : des nappes aux contours naturels (bruit), plus
         // denses près de l'œil, jamais sur un bloc. Borné : une touffe qui
         // ne trouve pas sa place n'est pas plantée (échelle nulle).
         for (let attempt = 0; attempt < 40 && !placed; attempt++) {
-          const a = viewAngle + (rnd() * 2 - 1) * FIELD.halfAngle
+          da = (rnd() * 2 - 1) * FIELD.halfAngle
+          const a = viewAngle + da
           const r = FIELD.near + Math.pow(rnd(), 1.5) * (FIELD.far - FIELD.near)
           x = Math.cos(a) * r
           z = Math.sin(a) * r
@@ -214,7 +215,10 @@ export class Seagrass {
         dummy.rotation.y = -(viewAngle + CURRENT_HEADING) + (rnd() - 0.5) * 0.6
         // Agrandi, comme toute la flore du décor (vue de loin, façon coupe
         // illustrée) : à l'échelle réelle, une touffe ferait dix pixels.
-        dummy.scale.setScalar(placed ? 2.4 + rnd() * 2.0 : 0)
+        // amincie au bord du cadre, où la perspective étire tout en largeur
+        const size = placed ? 2.4 + rnd() * 2.0 : 0
+        const slim = Math.max(0.5, Math.cos(da))
+        dummy.scale.set(size * slim, size, size * slim)
         dummy.updateMatrix()
         mesh.setMatrixAt(i, dummy.matrix)
         shades[i] = 0.78 + rnd() * 0.34

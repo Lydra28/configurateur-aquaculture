@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { clamp, lerp } from '../core/math.js'
+import { buildFishGeometry } from './fishBody.js'
 
 /**
  * Poissons d'élevage — le contenu des cages (FarmCages). Une espèce par
@@ -13,9 +14,8 @@ import { clamp, lerp } from '../core/math.js'
  * du collage (la jupe est étirée verticalement par le compositeur) : les
  * poissons lisent le repère de leur cage via farm.getSkirtFrames().
  *
- * Même fabrique fusiforme que DemersalFish (fonction dupliquée volontaire :
- * module autonome, on ne touche pas à un module validé), même battement de
- * nage en vertex shader. Tailles stylisées assumées, cohérentes du bar.
+ * Même fabrique que DemersalFish (`fishBody.js`), même battement de nage en
+ * vertex shader. Tailles stylisées assumées, cohérentes du bar.
  */
 
 function seededRandom(seed) {
@@ -24,75 +24,6 @@ function seededRandom(seed) {
     s = (s * 1664525 + 1013904223) >>> 0
     return s / 4294967296
   }
-}
-
-/**
- * Fabrique fusiforme (tête +X, longueur 1) — stations [x, demi-h, demi-l].
- * Options d'espèce : tail 'heterocercal' (queue asymétrique type requin —
- * l'esturgeon) et scutes (rangée de plaques dorsales claires en dents de
- * scie — l'autre marqueur de l'esturgeon).
- */
-function buildFishGeometry({ stations, back, flank, belly, fin, tail, scutes }) {
-  const positions = []
-  const colors = []
-  const indices = []
-  for (const [x, h, w] of stations) {
-    positions.push(x, h, 0, x, 0, w, x, -h, 0, x, 0, -w)
-    colors.push(...back, ...flank, ...belly, ...flank)
-  }
-  for (let s = 0; s < stations.length - 1; s++) {
-    const a = s * 4
-    const b = a + 4
-    for (let k = 0; k < 4; k++) {
-      const k2 = (k + 1) % 4
-      indices.push(a + k, b + k, b + k2, a + k, b + k2, a + k2)
-    }
-  }
-  const last = stations[stations.length - 1]
-  const ped = positions.length / 3
-  if (tail === 'heterocercal') {
-    // lobe supérieur LONG et relevé, petit lobe bas — la queue d'esturgeon
-    positions.push(last[0], 0, 0, last[0] - 0.24, 0.17, 0, last[0] - 0.10, 0.02, 0)
-    positions.push(last[0], 0, 0, last[0] - 0.11, -0.07, 0, last[0] - 0.05, -0.01, 0)
-    colors.push(...fin, ...fin, ...fin, ...fin, ...fin, ...fin)
-    indices.push(ped, ped + 1, ped + 2, ped + 3, ped + 5, ped + 4)
-  } else {
-    positions.push(last[0], 0, 0, last[0] - 0.17, 0.11, 0, last[0] - 0.09, 0.02, 0)
-    positions.push(last[0], 0, 0, last[0] - 0.17, -0.11, 0, last[0] - 0.09, -0.02, 0)
-    colors.push(...fin, ...fin, ...fin, ...fin, ...fin, ...fin)
-    indices.push(ped, ped + 1, ped + 2, ped + 3, ped + 5, ped + 4)
-  }
-  if (scutes) {
-    // plaques dorsales : petits triangles clairs plantés le long du dos,
-    // interpolés entre les stations du tronc — la ligne en dents de scie
-    const SCUTE = [0.72, 0.72, 0.66]
-    const s0 = 1, s1 = stations.length - 2
-    for (let k = 0; k < scutes; k++) {
-      const t = (k + 0.5) / scutes
-      const fi = s0 + t * (s1 - s0)
-      const i0 = Math.floor(fi)
-      const frac = fi - i0
-      const x = lerp(stations[i0][0], stations[i0 + 1][0], frac)
-      const h = lerp(stations[i0][1], stations[i0 + 1][1], frac)
-      const base = positions.length / 3
-      positions.push(x + 0.022, h - 0.005, 0, x - 0.022, h - 0.005, 0, x, h + 0.038, 0)
-      colors.push(...SCUTE, ...SCUTE, ...SCUTE)
-      indices.push(base, base + 1, base + 2)
-    }
-  } else {
-    const mid = stations[Math.floor(stations.length / 2) - 1]
-    const dor = positions.length / 3
-    positions.push(mid[0] + 0.18, mid[1], 0, mid[0] - 0.02, mid[1] + 0.10, 0, mid[0] - 0.22, mid[1] - 0.02, 0)
-    colors.push(...fin, ...fin, ...fin)
-    indices.push(dor, dor + 1, dor + 2)
-  }
-
-  const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
-  geometry.setIndex(indices)
-  geometry.computeVertexNormals()
-  return geometry
 }
 
 const SPECIES = {
@@ -115,6 +46,7 @@ const SPECIES = {
     flank: [0.62, 0.66, 0.68],
     belly: [0.88, 0.90, 0.90],
     fin: [0.18, 0.21, 0.22],
+    adipose: true,
   },
   // Truite arc-en-ciel (décision Romain — réfs « truite 1/3 ») : corps plus
   // trapu et haut que le saumon, dos olive sombre, BANDE ROSE latérale (le
@@ -134,8 +66,10 @@ const SPECIES = {
       [-0.36, 0.040, 0.020],
       [-0.45, 0.015, 0.010],
     ],
-    back: [0.15, 0.17, 0.11],
-    flank: [0.72, 0.42, 0.47],
+    back: [0.17, 0.20, 0.12],
+    flank: [0.62, 0.62, 0.52],
+    band: [0.84, 0.40, 0.46], // la bande rose le long du flanc
+    adipose: true,
     belly: [0.74, 0.73, 0.68],
     fin: [0.30, 0.26, 0.20],
     // le voile éteint le rouge à 70 m : pointe d'émissif rosé (contrôlé de
@@ -168,7 +102,9 @@ const SPECIES = {
     belly: [0.80, 0.78, 0.70],
     fin: [0.50, 0.30, 0.18],
     tail: 'heterocercal',
-    scutes: 7,
+    scutes: 8,
+    dorsal: 'rear',
+    pectoralX: 0.15, // derrière la tête, pas sur le rostre
     depthRange: [0.55, 0.92],
     speedRange: [0.05, 0.10],
   },
