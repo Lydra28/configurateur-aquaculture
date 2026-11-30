@@ -1066,3 +1066,46 @@ demande d'un petit panneau en haut à droite pour choisir l'heure.
   rechargement ; sur mobile le sélecteur n'est accessible qu'à l'écran
   résultat (le configurateur couvre l'écran) ; accord du groupe à obtenir
   (l'arrivée est moins brûlée qu'avant, ajout d'interface).
+
+## 30/11/2026 — volume d'eau sous la surface, étape 1 du réalisme du fond (Claude, demande de Romain)
+
+Demande : remonter les graphismes du dessous au niveau du dessus. Cible
+fournie par Romain : quinze images (jeux en eaux peu profondes et forêts de
+kelp, photos d'herbiers et de coupes mi-air mi-eau). Elles servent de
+référence d'ambiance (lumière, profondeur), pas de modèle à recopier. Plan en
+quatre étapes : 1 lumière et volume d'eau (ce lot), 2 flore basse, 3 animaux,
+4 roches.
+
+- Constat sur les références : l'eau n'est jamais un aplat. Elle est profonde
+  et saturée vers le large, claire vers la surface, avec une lueur là où est
+  le soleil et des rayons fins qui en descendent.
+- **`scene/WaterVolume.js`** (nouveau) : un quad plein écran dessiné en
+  premier dans la passe immergée. Dégradé vers la surface (`lift`), lueur
+  autour de la direction apparente du soleil, réfractée (`glow`), rayons par
+  bruit selon l'angle autour de cette direction (`rays`). Le brouillard des
+  objets ne change pas : au loin ils fondent vers la teinte du large et se
+  détachent en silhouettes sur l'eau plus claire.
+- **`scene/Underwater.js`** : teinte de l'eau claire réglable entre le
+  turquoise pâle d'origine et une teinte du large plus profonde et plus bleue
+  (`deepWater`, 0,9). Premier essai sans elle : éclaircir le haut ne faisait
+  que délaver une eau déjà pâle.
+- Effet de bord assumé de `deepWater` : la lumière ambiante du fond est la
+  teinte de l'eau ramenée à sa luminance, donc flore, faune et sable virent
+  un peu plus bleu et plus froid, pas seulement le fond de l'image.
+- Relecture indépendante : rien de bloquant. Corrigés : le dégradé restait à
+  35 % en eau trouble et de nuit (il s'éteint maintenant avec la clarté, la
+  nuit n'en garde que 20 %) ; bruit des rayons lu sur un cercle (plus de
+  couture d'angle) ; garde contre un vecteur nul ; fond non assombri sous
+  l'horizon (il ne se raccordait plus au brouillard du sol) ; absorption de
+  l'eau importée d'`Underwater` au lieu d'être recopiée.
+- Panneau debug, dossier « Eau » : Teinte du large, Clarté vers la surface,
+  Lueur du soleil, Rayons. Tout à 0 = l'aplat d'avant.
+- Mesuré (GPU intégré AMD, 1920×1080, 4×, passe immergée, deux passages) :
+  5,4 → 5,8 à 5,9 ms.
+- Vérifié : 42/42 tests, build OK, captures avant/après aux quatre moments,
+  ferme la plus propre (4/100, eau bleue) contre la pire (100/100, eau verte
+  opaque) : l'écart se lit plus qu'avant. Aucune erreur console.
+- Limites : **changement transverse du décor validé** (le dessous passe du
+  turquoise au bleu), accord du groupe à obtenir ; réglé à l'œil sur
+  captures, pas jugé en mouvement ; de nuit le fond est plus sombre qu'avant ;
+  les rayons du fond s'ajoutent aux rais existants (`LightShafts`, à 0,35).

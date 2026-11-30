@@ -7,6 +7,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { Sky } from './scene/Sky.js'
 import { Ocean } from './scene/Ocean.js'
 import { Underwater, FLOOR_Y } from './scene/Underwater.js'
+import { WaterVolume } from './scene/WaterVolume.js'
 import { PBR_TRIAL, UnderwaterEnvironment, SurfaceTrial } from './render/PbrTrial.js'
 import { Rocks } from './scene/Rocks.js'
 import { Flora } from './scene/Flora.js'
@@ -70,6 +71,9 @@ scene.add(ocean.mesh)
 // la flore atlantique (laminaire, fucus, zostère) arrive par le même chemin.
 const underwater = new Underwater({ moundCount: 0, kelpCount: 0 })
 scene.add(underwater.group)
+// L'eau elle-même : dégradé vers la surface, lueur et rayons du soleil.
+const waterVolume = new WaterVolume(underwater.waterColor)
+underwater.group.add(waterVolume.mesh) // hérite du masquage par passe
 // Essai « rendu réaliste » : rien n'est créé sans `?pbr` dans l'URL.
 const pbrEnvironment = PBR_TRIAL ? new UnderwaterEnvironment(renderer) : null
 
@@ -187,6 +191,7 @@ const day = new DayDirector(store)
 function applyImpact(state) {
   ocean.applyEcosystem(state)
   underwater.applyEcosystem(state)
+  waterVolume.applyEcosystem(state)
   rocks.applyEcosystem(state)
   flora.applyEcosystem(state)
   kelp.applyEcosystem(state)
@@ -244,7 +249,7 @@ store.subscribe((state) => {
   applyImpact(scenarioDirector.active ? mergeScenario(scenarioDirector._current) : state)
 })
 
-const panel = createDebugPanel(store, { grading, resolution, caustics: underwater.caustics, rockDetail: rocks.detail, floor: underwater.floorUniforms, sheen: underwater.sheen, kelp, farm, ocean, shafts,
+const panel = createDebugPanel(store, { grading, resolution, caustics: underwater.caustics, rockDetail: rocks.detail, floor: underwater.floorUniforms, sheen: underwater.sheen, kelp, farm, ocean, shafts, waterVolume, underwater,
   life: { 'Banc de maquereaux': mackerel.mesh, Requin: shark.group, 'Méduses': jellyfish.mesh },
 })
 
@@ -367,6 +372,7 @@ function frame() {
   const skyChanged = sky.update(renderer)
   surfaceTrial?.update(sky, skyChanged)
   underwater.update(elapsed, shot.below, sky, resolution.pixelRatio)
+  waterVolume.update(elapsed, sky)
   pbrEnvironment?.update(scene, underwater, elapsed)
   flora.update(elapsed)
   kelp.update(elapsed, underwater.lightColor, underwater.ambientColor)
@@ -432,7 +438,7 @@ window.NEMO = {
   get state() { return store.derived },
   /** Accès direct aux objets de scène — réglage, tests, captures de référence. */
   three: {
-    scene, renderer, sky, ocean, underwater, rocks, flora, kelp, sardines, mackerel, shark, jellyfish, fixedLife, demersals, farm, cagedFish, farmWaste, shafts, bubbles,
+    scene, renderer, sky, ocean, underwater, waterVolume, rocks, flora, kelp, sardines, mackerel, shark, jellyfish, fixedLife, demersals, farm, cagedFish, farmWaste, shafts, bubbles,
     shot, split, composer, grading, resolution,
     // Compat : « la caméra » par défaut est celle du monde submergé.
     get camera() { return shot.below },

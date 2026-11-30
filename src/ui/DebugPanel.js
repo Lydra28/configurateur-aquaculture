@@ -7,7 +7,7 @@ import { WEEKS_PER_YEAR, DEFAULT_CONFIG, DEFAULT_TIMELINE } from '../state/ecosy
  * Se masque avec la touche H, et ne s'ouvre pas du tout si l'URL ne porte
  * pas `?debug` — la prod n'a pas à embarquer un panneau replié.
  */
-export function createDebugPanel(store, { onReset, grading, resolution, caustics, rockDetail, floor, sheen, kelp, life, farm, ocean, shafts } = {}) {
+export function createDebugPanel(store, { onReset, grading, resolution, caustics, rockDetail, floor, sheen, kelp, life, farm, ocean, shafts, waterVolume, underwater } = {}) {
   if (!new URLSearchParams(location.search).has('debug')) return null
 
   const gui = new GUI({ title: 'NEMO — écosystème' })
@@ -91,6 +91,16 @@ export function createDebugPanel(store, { onReset, grading, resolution, caustics
     c.add(caustics, 'onObjects', 0, 1.5, 0.05).name('Sur les objets')
     c.add(caustics.uniforms.uCausticScale, 'value', 0.04, 0.5, 0.005).name('Échelle')
     if (shafts) c.add(shafts, 'gain', 0, 1.5, 0.05).name('Rais de lumière')
+  }
+
+  // Eau du fond : teinte du large, éclaircissement vers la surface, lueur et
+  // rayons du soleil — tout à 0 = l'aplat turquoise d'avant.
+  if (waterVolume && underwater) {
+    const w = gui.addFolder('Eau').close()
+    w.add(underwater, 'deepWater', 0, 1, 0.05).name('Teinte du large').onChange(refresh)
+    w.add(waterVolume, 'lift', 0, 3, 0.05).name('Clarté vers la surface')
+    w.add(waterVolume, 'glow', 0, 1, 0.01).name('Lueur du soleil')
+    w.add(waterVolume, 'rays', 0, 1, 0.01).name('Rayons')
   }
 
   // Roches : détail de matière greffé (grain, strates, assise, relief) —

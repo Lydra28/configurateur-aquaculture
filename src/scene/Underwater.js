@@ -18,6 +18,11 @@ export const FLOOR_Y = -50
 // Algues en suspension : sous ce niveau (fond saisonnier), l'eau ne verdit pas.
 const ALGAE_FLOOR = 0.05
 const ALGAE_WATER = new THREE.Color(0.045, 0.17, 0.065)
+// Eau claire : teinte d'origine (un turquoise pâle) et teinte du large, plus
+// profonde et plus bleue — celle des références (30/11/2026). Le clair revient
+// par le haut, avec le dégradé de WaterVolume.
+const CLEAR_WATER = [0.045, 0.165, 0.225]
+const DEEP_WATER = [0.016, 0.075, 0.15]
 
 /** Relief du fond. Une seule source de vérité, CPU et GPU la partagent. */
 export function floorHeight(x, z) {
@@ -211,6 +216,8 @@ export class Underwater {
     this.ambientColor = new THREE.Color(1, 1, 1)
     this._turbidity = 0.1
     this._causticBase = 1
+    // 0 = le turquoise pâle d'origine, 1 = la teinte du large (panneau debug « Eau »).
+    this.deepWater = 0.9
     // Une seule lumière de caustiques pour le sol ET les objets du fond.
     this.caustics = new CausticLight()
     // Reflet d'écailles des poissons : même lumière filtrée, même clarté.
@@ -401,10 +408,11 @@ export class Underwater {
 
     // Couleur de l'eau : le brouillard EST la couleur de l'eau. Une eau chargée
     // vire au vert-jaune et se referme en quelques mètres.
+    const clear = CLEAR_WATER.map((c, i) => lerp(c, DEEP_WATER[i], this.deepWater))
     this.waterColor.setRGB(
-      lerp(0.045, 0.115, turbidity),
-      lerp(0.165, 0.150, turbidity),
-      lerp(0.225, 0.085, turbidity),
+      lerp(clear[0], 0.115, turbidity),
+      lerp(clear[1], 0.150, turbidity),
+      lerp(clear[2], 0.085, turbidity),
     )
     // Prolifération d'algues : l'eau verdit et se referme un peu. Sous le fond
     // saisonnier (ALGAE_FLOOR), rien ne change.
