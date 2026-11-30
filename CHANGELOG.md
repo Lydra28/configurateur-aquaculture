@@ -1149,3 +1149,57 @@ quatre étapes : 1 lumière et volume d'eau (ce lot), 2 flore basse, 3 animaux,
   garantie (étoiles, oursins) peut se retrouver dans l'herbe ; mouvement non
   jugé à l'œil (captures fixes) ; laminaires et fucus gardent leur géométrie
   d'origine (éventails plats), à refaire avec des photos.
+
+## 30/11/2026 — animaux, étape 3 du réalisme du fond (Claude, demande de Romain)
+
+Références collectées une recherche à la fois avec Romain, rangées dans
+`assets/references/` : maquereau (5), requin mako (5, espèce choisie par
+Romain : il chasse maquereaux et sardines), méduses (7 : boussole,
+rhizostome, aurélies), vidéos de banc de sardines, de bar et de daurade,
+saumons en cage (4), truite (2), esturgeon (4), étoiles, oursins, crabes (11).
+
+- **Cause commune trouvée d'abord** (`scene/Underwater.js`, `ambientNeutral`
+  0,5) : l'ambiante du fond n'était QUE la teinte de l'eau, donc très bleue
+  depuis la teinte du large ; un flanc argenté, une étoile orange ou un crabe
+  brun sortaient bleu marine. Elle est mêlée pour moitié à un blanc à peine
+  bleuté (la lumière qui tombe de la surface). 0 = comme avant.
+- **Bancs** (`scene/Sardines.js`, d'après la vidéo) : le banc tourne sur
+  lui-même, s'étire puis se ramasse, se creuse en deux lobes, et une onde de
+  roulis fait briller ses flancs par zones. `liveliness` à 0 = banc d'avant.
+  Sardines 320 → 520, maquereaux 150 → 220, avec leurs rayures sombres
+  ondulées sur le dos (shader, uniform `uStripes`).
+- **Requin** (`scene/Shark.js`) : silhouette de mako — museau conique,
+  pédoncule aplati, queue en croissant presque symétrique, pectorales en
+  faucille, limite nette entre dos bleu profond et ventre blanc.
+- **Méduses** (`scene/Jellyfish.js`, réécrit) : deux espèces. Cinq méduses
+  boussoles toujours présentes (ombrelle crème à rayons bruns, bras frangés,
+  longs filaments) ; les aurélies (petites, plates, translucides) pullulent
+  en essaims quand la santé chute, de 0 à 110. Le rhizostome reste en
+  référence, non modélisé.
+- **Poissons de fond** (`scene/DemersalFish.js`) : palettes d'espèce (bar
+  argenté, daurade à reflet doré) ; la daurade fouille le fond — à-coups,
+  arrêt tête en bas, repart — d'après la vidéo. La vidéo de bar ressemble à
+  une image de synthèse : gardée pour la forme, pas pour la nage.
+- **Élevage et faune fixe** : saumon plus argenté, esturgeon gris-brun à
+  nageoires rousses ; oursins violet-pourpre ; crabe aux couleurs du tourteau.
+- Relecture indépendante : rien de bloquant. Corrigés : cap du banc amorti
+  (au demi-tour, la forme se retournait d'un bloc) ; horloge de forme
+  cumulée (elle sautait quand l'allure changeait) ; descente de la daurade
+  bornée (le museau entrait dans le sable) ; la lumière neutre du fond
+  s'éteint en eau chargée (une eau verte éclairait en blanc) ; commentaire
+  faux sur `liveliness` à 0. Réglages debug ajoutés dans « Faune ajoutée » :
+  « Vie des bancs », « Lumière neutre du fond ». Laissé : `Sardines.js`
+  dépasse 300 lignes (forme du banc à sortir dans un module), tri des
+  méduses transparentes entre elles.
+- Mesuré (GPU intégré AMD, 1920×1080, 4×, passe immergée) : 6,4 à 7,2 ms
+  selon le passage, contre 5,7 à 6,6 avant ce lot ; non isolé élément par
+  élément.
+- Vérifié : 42/42 tests, build OK, gros plans de chaque espèce, bancs suivis
+  sur 15 s, quatre moments, ferme propre contre pire ferme (essaim d'aurélies
+  présent), aucune erreur console.
+- Limites : **effet transverse** de la nouvelle ambiante — le kelp et les
+  laminaires virent de vert à olive doré (plus proche du vrai kelp, mais
+  c'est un changement du décor validé) ; formes des poissons de fond et
+  d'élevage inchangées (fuseaux à section en losange), seules couleurs et
+  comportements changent ; rayons de la méduse boussole peu lisibles à
+  distance ; mouvements jugés sur images fixes ; accord du groupe à obtenir.

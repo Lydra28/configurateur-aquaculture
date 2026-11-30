@@ -17,6 +17,13 @@ import { clamp, lerp, damp } from '../core/math.js'
  * locale bruitée + ondulation du corps en vertex shader, phase par individu).
  * Deux bancs déphasés : il y en a presque toujours un dans le champ.
  *
+ * Forme du banc (30/11/2026, d'après une vidéo de banc fournie par Romain) :
+ * un banc n'est pas une boule fixe. Il TOURNE sur lui-même comme un
+ * tourbillon, s'étire puis se ramasse, se creuse en deux lobes et se referme ;
+ * et ses éclats arrivent par zones, quand tout un pan présente ses flancs à
+ * la lumière. `liveliness` à 0 fige la forme (un ellipsoïde, orienté selon la
+ * nage et non plus selon le monde comme à l'origine).
+ *
  * Récit (applyEcosystem) : le banc vit d'oxygène. Quand l'O₂ chute, le banc
  * SE DISPERSE (l'ellipsoïde gonfle, la cohésion se perd), ralentit, puis se
  * raréfie avec la biodiversité — la disparition du vivant mobile est le
@@ -34,9 +41,13 @@ function seededRandom(seed) {
 const SARDINE_PALETTE = {
   back: [0.05, 0.09, 0.15], flank: [0.70, 0.76, 0.80], belly: [0.86, 0.89, 0.91], fin: [0.45, 0.52, 0.56],
 }
-/** Maquereau : dos bleu-vert, flanc argenté — pour un second banc, plus gros et plus profond. */
+/**
+ * Maquereau (références « maquereau-… ») : dos bleu-vert, flanc argenté,
+ * ventre blanc — pour un second banc, plus gros et plus profond. Ses rayures
+ * sombres ondulées sont dessinées dans le shader (option `stripes`).
+ */
 export const MACKEREL_PALETTE = {
-  back: [0.05, 0.22, 0.20], flank: [0.62, 0.70, 0.70], belly: [0.88, 0.90, 0.90], fin: [0.30, 0.38, 0.38],
+  back: [0.04, 0.30, 0.33], flank: [0.74, 0.80, 0.80], belly: [0.92, 0.93, 0.93], fin: [0.34, 0.40, 0.40],
 }
 
 /** Poisson de banc low-poly, tête +X, longueur 1, sections en losange. */
@@ -99,10 +110,12 @@ export class Sardines {
    */
   constructor({
     count = 320, schools = 2, fishLength = 1.0, sheen = null,
-    seed = 20260919, palette = SARDINE_PALETTE, radius = 30, depth = -9,
+    seed = 20260919, palette = SARDINE_PALETTE, radius = 30, depth = -9, stripes = false,
   } = {}) {
     const rnd = seededRandom(seed)
     this._fishLength = fishLength
+    // Vie du banc (réglage debug) : tourbillon, respiration, lobes, éclats par zones.
+    this.liveliness = 1
     // créé AVANT le matériau : update() tourne dès la première frame, alors
     // que onBeforeCompile n'est appelé qu'à la première compilation du shader.
     this._time = { value: 0 }
@@ -113,16 +126,31 @@ export class Sardines {
     })
     material.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = this._time
+      // Uniform et non variante de code : sardines et maquereaux partagent le
+      // même programme (même texte de greffe), seule cette valeur les sépare.
+      shader.uniforms.uStripes = { value: stripes ? 1 : 0 }
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>
-          uniform float uTime;`)
+          uniform float uTime;
+          varying vec3 vFishLocal;`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
+          vFishLocal = position;
           // Ondulation de nage : l'amplitude croît vers la queue, chaque
           // individu a sa phase — le banc fourmille au lieu de ramer en chœur.
           float tailness = clamp(0.35 - position.x, 0.0, 1.0);
           float phase = float(gl_InstanceID) * 1.71;
           transformed.z += sin(uTime * 7.0 + phase + position.x * 4.0)
                          * tailness * tailness * 0.22;`)
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>
+          uniform float uStripes;
+          varying vec3 vFishLocal;`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          // Rayures du maquereau : barres sombres ondulées sur le dos, qui
+          // s'arrêtent à mi-flanc.
+          float stripeBack = smoothstep(-0.01, 0.035, vFishLocal.y);
+          float stripeBars = smoothstep(0.1, 0.6, sin(vFishLocal.x * 95.0 + sin(vFishLocal.y * 55.0) * 1.7));
+          diffuseColor.rgb *= 1.0 - 0.62 * stripeBars * stripeBack * uStripes;`)
     }
     sheen?.patch(material)
 
@@ -147,6 +175,8 @@ export class Sardines {
         sweepPhase: s * 2.6 + rnd() * 3,
         sideOffset: (s - (schools - 1) / 2) * 0.3,
         bob: rnd() * 6.28,
+        // phases propres de la forme : chaque banc respire à son rythme
+        shape: [rnd() * 6.28, rnd() * 6.28, rnd() * 6.28],
         prev: new THREE.Vector3(),
         yaw: 0,
         hasPrev: false,
@@ -163,6 +193,8 @@ export class Sardines {
         oz: (rnd() + rnd() - 1) * 4.0,
         wobble: rnd() * 6.28,
         wobbleSpeed: 0.6 + rnd() * 0.8,
+        // rang dans le tourbillon : le cœur tourne plus vite que le bord
+        swirl: 0.75 + rnd() * 0.5,
         scale: fishLength * (0.75 + rnd() * 0.5),
       })
     }
@@ -175,6 +207,9 @@ export class Sardines {
     this._visibleCount = count
     this._spread = 1        // 1 = cohésion saine ; grandit quand l'O₂ chute
     this._pace = 1
+    // Horloge de la forme, cumulée : si l'allure change, la forme ralentit
+    // sans sauter (elapsed × allure ferait bondir le tourbillon).
+    this._shapeTime = 0
   }
 
   applyEcosystem(state) {
@@ -193,6 +228,7 @@ export class Sardines {
    */
   update(dt, elapsed, viewHeading = 0) {
     this._time.value = elapsed
+    this._shapeTime += dt * this._pace
 
     // direction du regard en angle monde (cap ψ → regard (−sinψ, −cosψ))
     const viewAngle = Math.atan2(-Math.cos(viewHeading), -Math.sin(viewHeading))
@@ -214,13 +250,27 @@ export class Sardines {
       if (school.hasPrev) {
         const dx = cx - school.prev.x
         const dz = cz - school.prev.z
-        if (dx * dx + dz * dz > 1e-8) school.yaw = Math.atan2(-dz, dx)
+        // Cap amorti, par le plus court chemin : toute la forme tourne avec
+        // lui, un demi-tour sec retournerait le banc d'un bloc.
+        if (dx * dx + dz * dz > 1e-8) {
+          const turn = Math.atan2(-dz, dx) - school.yaw
+          school.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * (1 - Math.exp(-1.2 * dt))
+        }
       } else {
         school.hasPrev = true
         school.yaw = Math.atan2(-(Math.cos(angle)), -Math.sin(angle)) // tangent par défaut
       }
       school.prev.set(cx, cy, cz)
-      centers.push({ x: cx, y: cy, z: cz, school })
+
+      // Forme du moment : étirement le long de la nage (le volume se
+      // conserve à peu près : plus long = plus mince), écart des deux lobes,
+      // angle du tourbillon.
+      const live = this.liveliness
+      const t = this._shapeTime
+      const stretch = 1 + live * (0.38 * Math.sin(t * 0.23 + school.shape[0]) + 0.16 * Math.sin(t * 0.61 + school.shape[1]))
+      const split = live * 3.2 * Math.max(0, Math.sin(t * 0.17 + school.shape[2])) ** 2
+      const cosY = Math.cos(school.yaw), sinY = Math.sin(school.yaw)
+      centers.push({ x: cx, y: cy, z: cz, school, stretch, thin: 1 / Math.sqrt(stretch), split, swirl: live * t * 0.42, cosY, sinY })
     }
 
     let drawn = 0
@@ -232,15 +282,26 @@ export class Sardines {
       // nage propre : petite orbite bruitée autour de l'ancrage
       const w = elapsed * f.wobbleSpeed + f.wobble
       const spread = this._spread
-      const x = c.x + f.ox * spread + Math.sin(w) * 0.9
-      const y = c.y + f.oy * spread + Math.sin(w * 1.31) * 0.5
-      const z = c.z + f.oz * spread + Math.cos(w * 0.83) * 0.9
+
+      // Ancrage dans le repère du banc (a = le long de la nage, v = vertical,
+      // s = travers), tourné par le tourbillon autour de l'axe de nage.
+      const angle = c.swirl * f.swirl
+      const cosA = Math.cos(angle), sinA = Math.sin(angle)
+      const a = (f.ox * c.stretch + Math.sign(f.ox) * c.split) * spread
+      const v = (f.oy * cosA - f.oz * 0.5 * sinA) * c.thin * spread
+      const side = (f.oy * 2 * sinA + f.oz * cosA) * c.thin * spread
+      const x = c.x + a * c.cosY + side * c.sinY + Math.sin(w) * 0.9
+      const y = c.y + v + Math.sin(w * 1.31) * 0.5
+      const z = c.z - a * c.sinY + side * c.cosY + Math.cos(w * 0.83) * 0.9
 
       // cap : celui du banc + jitter individuel
       const yaw = school.yaw + Math.sin(w * 0.7) * 0.22 * spread
+      // Une onde de roulis remonte le banc : tout un pan montre ses flancs à
+      // la lumière en même temps — les éclats arrivent par zones.
+      const roll = this.liveliness * 0.5 * Math.sin(elapsed * 1.1 - f.ox * 0.55 + school.bob)
 
       this._dummy.position.set(x, y, z)
-      this._dummy.rotation.set(0, yaw, Math.sin(w * 1.1) * 0.12)
+      this._dummy.rotation.set(roll, yaw, Math.sin(w * 1.1) * 0.12)
       this._dummy.scale.setScalar(f.scale)
       this._dummy.updateMatrix()
       this.mesh.setMatrixAt(drawn, this._dummy.matrix)

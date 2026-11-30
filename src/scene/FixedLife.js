@@ -87,7 +87,8 @@ function buildUrchinGeometry(seed) {
   dome.scale(1, 0.8, 1)
   const positions = Array.from(dome.attributes.position.array)
   const colors = []
-  const BODY = [0.17, 0.07, 0.15]
+  // violet-pourpre des oursins de roche (références « oursin-violet… »)
+  const BODY = [0.26, 0.09, 0.22]
   for (let i = 0; i < positions.length / 3; i++) colors.push(...BODY)
   // PolyhedronGeometry est non-indexée dans les three récents : dans ce cas
   // les sommets sont déjà dépliés triangle par triangle — index séquentiel.
@@ -96,7 +97,7 @@ function buildUrchinGeometry(seed) {
     : Array.from({ length: positions.length / 3 }, (_, i) => i)
   dome.dispose()
 
-  const SPINE = [0.36, 0.16, 0.30]
+  const SPINE = [0.55, 0.20, 0.42]
   const spineCount = 22
   for (let s = 0; s < spineCount; s++) {
     // direction sur l'hémisphère supérieur (et un peu latérale)
@@ -134,9 +135,10 @@ function buildCrabGeometry(seed) {
   const positions = []
   const colors = []
   const indices = []
-  const SHELL = [0.24, 0.27, 0.13]
-  const SHELL_DARK = [0.16, 0.18, 0.09]
-  const LEG = [0.28, 0.26, 0.12]
+  // tourteau : carapace brun-rouge, pattes plus claires (références « tourteau-… »)
+  const SHELL = [0.52, 0.27, 0.15]
+  const SHELL_DARK = [0.34, 0.17, 0.10]
+  const LEG = [0.62, 0.40, 0.26]
 
   // carapace : éventail pentagonal bombé (plus large devant, réf « crabe 2 »)
   positions.push(0, 0.10, 0)

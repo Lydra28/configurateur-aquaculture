@@ -93,12 +93,12 @@ flora.setZosteraVisible(false)
 const kelp = new KelpForest()
 underwater.group.add(kelp.group)
 
-const sardines = new Sardines({ sheen: underwater.sheen })
+const sardines = new Sardines({ count: 520, sheen: underwater.sheen })
 underwater.group.add(sardines.mesh)
 
 // Second banc : maquereaux, plus gros, plus profonds, plus au large.
 const mackerel = new Sardines({
-  count: 150, schools: 1, fishLength: 1.5, seed: 20261126,
+  count: 220, schools: 1, fishLength: 1.5, seed: 20261126, stripes: true,
   palette: MACKEREL_PALETTE, radius: 52, depth: -30, sheen: underwater.sheen,
 })
 underwater.group.add(mackerel.mesh)
@@ -107,7 +107,7 @@ underwater.group.add(mackerel.mesh)
 const shark = new Shark({ sheen: underwater.sheen })
 underwater.group.add(shark.group)
 const jellyfish = new Jellyfish()
-underwater.group.add(jellyfish.mesh)
+underwater.group.add(jellyfish.group)
 
 const fixedLife = new FixedLife({ caustics: underwater.caustics })
 underwater.group.add(fixedLife.group)
@@ -256,7 +256,8 @@ store.subscribe((state) => {
 })
 
 const panel = createDebugPanel(store, { grading, resolution, caustics: underwater.caustics, rockDetail: rocks.detail, floor: underwater.floorUniforms, sheen: underwater.sheen, kelp, farm, ocean, shafts, waterVolume, underwater, flora, seagrass,
-  life: { 'Banc de maquereaux': mackerel.mesh, Requin: shark.group, 'Méduses': jellyfish.mesh },
+  life: { 'Banc de maquereaux': mackerel.mesh, Requin: shark.group, 'Méduses': jellyfish.group },
+  schools: [sardines, mackerel],
 })
 
 /* ------------------------------------------------------------------ */

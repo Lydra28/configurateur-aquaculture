@@ -111,10 +111,10 @@ const SPECIES = {
       [-0.36, 0.034, 0.019],
       [-0.46, 0.013, 0.009],
     ],
-    back: [0.09, 0.11, 0.14],
-    flank: [0.46, 0.50, 0.55],
-    belly: [0.72, 0.75, 0.78],
-    fin: [0.16, 0.19, 0.23],
+    back: [0.10, 0.13, 0.13],
+    flank: [0.62, 0.66, 0.68],
+    belly: [0.88, 0.90, 0.90],
+    fin: [0.18, 0.21, 0.22],
   },
   // Truite arc-en-ciel (décision Romain — réfs « truite 1/3 ») : corps plus
   // trapu et haut que le saumon, dos olive sombre, BANDE ROSE latérale (le
@@ -162,10 +162,11 @@ const SPECIES = {
       [-0.40, 0.030, 0.022],
       [-0.48, 0.014, 0.010],  // pédoncule
     ],
-    back: [0.20, 0.22, 0.21],
-    flank: [0.42, 0.45, 0.44],
-    belly: [0.64, 0.65, 0.61],
-    fin: [0.24, 0.27, 0.26],
+    // gris-brun, ventre pâle, nageoires rousses (références « esturgeon-nage-… »)
+    back: [0.26, 0.25, 0.21],
+    flank: [0.48, 0.47, 0.42],
+    belly: [0.80, 0.78, 0.70],
+    fin: [0.50, 0.30, 0.18],
     tail: 'heterocercal',
     scutes: 7,
     depthRange: [0.55, 0.92],

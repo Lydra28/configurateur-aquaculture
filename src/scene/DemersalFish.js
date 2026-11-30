@@ -89,13 +89,14 @@ const SPECIES = {
       [-0.36, 0.035, 0.020],
       [-0.45, 0.014, 0.009],
     ],
-    // Palette volontairement SOMBRE : sur le sable pâle et l'eau claire,
-    // c'est la silhouette qui fait lire un poisson — un flanc clair se
-    // camoufle (c'est d'ailleurs son rôle dans la nature).
-    back: [0.08, 0.10, 0.13],
-    flank: [0.30, 0.34, 0.38],
-    belly: [0.55, 0.58, 0.60],
-    fin: [0.22, 0.26, 0.30],
+    // Dos sombre, flanc argenté, ventre blanc (références « bar … »). La
+    // palette était volontairement sombre pour la silhouette ; sous la
+    // lumière moins bleue du 30/11/2026, le dos sombre suffit à la porter et
+    // le flanc peut enfin être celui de l'espèce.
+    back: [0.10, 0.13, 0.15],
+    flank: [0.56, 0.60, 0.62],
+    belly: [0.84, 0.86, 0.86],
+    fin: [0.26, 0.30, 0.32],
     dorsalSpiny: true,
     length: 2.2,
   },
@@ -108,11 +109,14 @@ const SPECIES = {
       [-0.34, 0.050, 0.022],
       [-0.44, 0.016, 0.010],
     ],
-    back: [0.12, 0.12, 0.11],
-    flank: [0.36, 0.37, 0.36],
-    belly: [0.58, 0.59, 0.57],
-    fin: [0.26, 0.28, 0.26],
+    // Flanc argenté à reflet doré, dos gris-olive (référence « daurade-nage »).
+    back: [0.20, 0.21, 0.16],
+    flank: [0.66, 0.64, 0.50],
+    belly: [0.86, 0.85, 0.78],
+    fin: [0.30, 0.30, 0.24],
     dorsalSpiny: false,
+    // Elle fouille le fond : avance par à-coups, s'arrête tête en bas, repart.
+    forage: true,
     length: 1.8,
   },
 }
@@ -193,7 +197,7 @@ export class DemersalFish {
           scale: species.length * (0.8 + rnd() * 0.4),
         })
       }
-      this._pops.push({ mesh, fish, baseCount: count })
+      this._pops.push({ mesh, fish, baseCount: count, forage: !!species.forage })
       this.group.add(mesh)
     }
 
@@ -244,12 +248,20 @@ export class DemersalFish {
       let drawn = 0
       for (let i = 0; i < pop.fish.length && drawn < visible; i++) {
         const f = pop.fish[i]
-        const a = f.phase + elapsed * f.speed * this._pace
+        // À-coups de la fouille : la vitesse oscille entre presque zéro et le
+        // double, sans jamais reculer (0,9 < 1). `halt` = 1 à l'arrêt.
+        const beat = elapsed * 0.45 + f.bob
+        const lurch = pop.forage ? Math.sin(beat) * 0.9 / 0.45 : 0
+        const halt = pop.forage ? (1 - Math.cos(beat)) / 2 : 0
+        const a = f.phase + (elapsed + lurch) * f.speed * this._pace
         const x = f.ax + Math.cos(a) * f.orbit
         const z = f.az + Math.sin(a) * f.orbit
         // Garantis : hauteur ABSOLUE (indépendante du relief ±13 m du fond),
-        // les autres suivent le sol local comme avant.
-        const bobY = Math.sin(elapsed * 0.4 + f.bob) * 0.5
+        // les autres suivent le sol local comme avant. À l'arrêt, la daurade
+        // descend vers le fond.
+        // Descente bornée : le museau, piqué, ne doit pas entrer dans le sable.
+        const dive = halt * halt * Math.min(1.2, Math.max(0, f.height - 1.6))
+        const bobY = Math.sin(elapsed * 0.4 + f.bob) * 0.5 - dive
         const y = f.absY !== undefined
           ? f.absY + bobY
           : FLOOR_Y + floorHeight(x, z) + f.height + bobY
@@ -260,7 +272,8 @@ export class DemersalFish {
         const yaw = Math.atan2(-dirZ, dirX)
 
         this._dummy.position.set(x, y, z)
-        this._dummy.rotation.set(0, yaw, 0)
+        // ordre YZX : z = piqué, négatif = tête vers le bas
+        this._dummy.rotation.set(0, yaw, -0.55 * halt * halt)
         this._dummy.scale.setScalar(f.scale)
         this._dummy.updateMatrix()
         pop.mesh.setMatrixAt(drawn, this._dummy.matrix)

@@ -4,10 +4,12 @@ import { clamp, lerp } from '../core/math.js'
 /**
  * Requin — une seule silhouette qui croise au large, dans le voile.
  *
- * Forme : fuseau contre-ombré (dos bleu ardoise, ventre clair), longues
- * pectorales, dorsale haute, queue asymétrique — la silhouette d'un requin
- * peau bleue, grossie pour rester lisible à 40-85 m (tailles stylisées,
- * comme le reste de la faune).
+ * Forme : un requin mako (références « requin-mako-… », choisi par Romain le
+ * 30/11/2026 : il chasse maquereaux et sardines). Torpille au museau conique,
+ * dos bleu profond et ventre blanc séparés par une limite nette, longues
+ * pectorales en faucille, pédoncule aplati, queue en croissant presque
+ * symétrique. Grossi pour rester lisible à 40-85 m (tailles stylisées, comme
+ * le reste de la faune).
  *
  * Comportement : il ne chasse pas, il patrouille. Une grande boucle aplatie
  * face au regard — il traverse le cadre au loin dans un sens, revient plus
@@ -22,20 +24,20 @@ const LENGTH = 7.5 // mètres, stylisé
 
 // [x, demi-hauteur, demi-largeur] — museau en +X, longueur 1
 const STATIONS = [
-  [0.50, 0.004, 0.004],
-  [0.44, 0.030, 0.032],
-  [0.34, 0.058, 0.060],
-  [0.18, 0.082, 0.074],
-  [0.00, 0.088, 0.070],
-  [-0.16, 0.070, 0.052],
-  [-0.30, 0.042, 0.030],
-  [-0.40, 0.020, 0.014],
-  [-0.46, 0.012, 0.008],
+  [0.50, 0.004, 0.004],  // museau conique, pointu
+  [0.45, 0.022, 0.022],
+  [0.36, 0.060, 0.056],
+  [0.20, 0.094, 0.080],  // le plus épais est en avant du milieu
+  [0.02, 0.098, 0.078],
+  [-0.16, 0.074, 0.056],
+  [-0.30, 0.040, 0.030],
+  [-0.40, 0.016, 0.020],
+  [-0.46, 0.010, 0.024], // pédoncule plus large que haut : les carènes
 ]
-const BACK = [0.10, 0.17, 0.26]
-const FLANK = [0.30, 0.40, 0.50]
-const BELLY = [0.82, 0.86, 0.88]
-const FIN = [0.12, 0.19, 0.28]
+const BACK = [0.06, 0.15, 0.34]
+const FLANK = [0.20, 0.36, 0.58]
+const BELLY = [0.93, 0.95, 0.96]
+const FIN = [0.08, 0.17, 0.34]
 const RING = 8
 
 function buildSharkGeometry() {
@@ -47,8 +49,9 @@ function buildSharkGeometry() {
       const a = (k / RING) * Math.PI * 2
       const up = Math.cos(a)
       positions.push(x, up * h, Math.sin(a) * w)
-      // Contre-ombrage : la bascule dos → ventre se fait bas sur le flanc.
-      const t = clamp((up + 0.35) / 0.7, 0, 1)
+      // Contre-ombrage : bascule dos → ventre basse sur le flanc et serrée,
+      // la limite nette du mako.
+      const t = clamp((up + 0.3) / 0.36, 0, 1)
       colors.push(...(t > 0.5 ? mix(FLANK, BACK, t * 2 - 1) : mix(BELLY, FLANK, t * 2)))
     }
   }
@@ -66,14 +69,14 @@ function buildSharkGeometry() {
     colors.push(...FIN, ...FIN, ...FIN)
     indices.push(base, base + 1, base + 2)
   }
-  fin([0.10, 0.080, 0], [-0.10, 0.225, 0], [-0.07, 0.072, 0])    // dorsale
-  fin([-0.28, 0.044, 0], [-0.355, 0.088, 0], [-0.34, 0.034, 0])  // seconde dorsale
+  fin([0.12, 0.090, 0], [-0.07, 0.235, 0], [-0.07, 0.080, 0])    // dorsale, haute et droite
+  fin([-0.30, 0.040, 0], [-0.35, 0.064, 0], [-0.345, 0.030, 0])  // seconde dorsale, minuscule
   for (const side of [1, -1]) {
-    fin([0.22, -0.030, 0.058 * side], [0.01, -0.105, 0.27 * side], [0.11, -0.036, 0.064 * side]) // pectorale
-    fin([-0.18, -0.058, 0.036 * side], [-0.27, -0.10, 0.085 * side], [-0.25, -0.048, 0.03 * side]) // pelvienne
+    fin([0.24, -0.034, 0.062 * side], [-0.02, -0.12, 0.30 * side], [0.13, -0.040, 0.068 * side]) // pectorale en faucille
+    fin([-0.18, -0.060, 0.036 * side], [-0.25, -0.092, 0.07 * side], [-0.24, -0.050, 0.03 * side]) // pelvienne
   }
-  fin([-0.44, 0.012, 0], [-0.65, 0.225, 0], [-0.52, 0, 0])       // caudale : grand lobe haut
-  fin([-0.44, -0.012, 0], [-0.56, -0.11, 0], [-0.50, 0, 0])      // petit lobe bas
+  fin([-0.44, 0.010, 0], [-0.61, 0.205, 0], [-0.505, 0, 0])      // caudale en croissant : lobe haut
+  fin([-0.44, -0.010, 0], [-0.59, -0.165, 0], [-0.505, 0, 0])    // lobe bas, presque aussi grand
 
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
@@ -97,7 +100,7 @@ export class Shark {
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           // Nage : l'onde part du milieu du corps et s'amplifie vers la queue.
           float tailness = clamp(0.3 - position.x, 0.0, 1.0);
-          transformed.z += sin(uTime * 2.1 + position.x * 5.0) * tailness * tailness * 0.16;`)
+          transformed.z += sin(uTime * 2.6 + position.x * 5.0) * tailness * tailness * 0.13;`)
     }
     sheen?.patch(material)
 

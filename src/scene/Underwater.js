@@ -23,6 +23,10 @@ const ALGAE_WATER = new THREE.Color(0.045, 0.17, 0.065)
 // par le haut, avec le dégradé de WaterVolume.
 const CLEAR_WATER = [0.045, 0.165, 0.225]
 const DEEP_WATER = [0.016, 0.075, 0.15]
+// Lumière qui arrive d'en haut à la profondeur de l'œil : un blanc à peine
+// bleuté. L'ambiante n'était QUE la teinte de l'eau, donc très bleue : un
+// flanc argenté, une étoile orange ou un crabe brun sortaient bleu marine.
+const DOWNWELLING = new THREE.Color(0.82, 0.96, 1.0)
 
 /** Relief du fond. Une seule source de vérité, CPU et GPU la partagent. */
 export function floorHeight(x, z) {
@@ -218,6 +222,8 @@ export class Underwater {
     this._causticBase = 1
     // 0 = le turquoise pâle d'origine, 1 = la teinte du large (panneau debug « Eau »).
     this.deepWater = 0.9
+    // Part de lumière neutre dans l'ambiante (0 = teinte de l'eau seule, comme avant).
+    this.ambientNeutral = 0.5
     // Une seule lumière de caustiques pour le sol ET les objets du fond.
     this.caustics = new CausticLight()
     // Reflet d'écailles des poissons : même lumière filtrée, même clarté.
@@ -490,7 +496,10 @@ export class Underwater {
     // Teinte de l'eau normalisée sur son canal dominant : on garde la couleur,
     // on jette la luminance (qui appartient au brouillard, pas à la lumière).
     const peak = Math.max(this.waterColor.r, this.waterColor.g, this.waterColor.b, 1e-4)
-    this.ambientColor.copy(this.waterColor).multiplyScalar(1 / peak)
+    // En eau chargée, la lumière d'en haut n'arrive plus : l'ambiante
+    // retombe sur la teinte de l'eau (une eau verte éclaire en vert).
+    const reach = clamp(1.25 - this._turbidity * 1.6, 0, 1)
+    this.ambientColor.copy(this.waterColor).multiplyScalar(1 / peak).lerp(DOWNWELLING, this.ambientNeutral * reach)
 
     this.floorUniforms.uTime.value = elapsed
     this.floorUniforms.uCameraPos.value.copy(camera.position)

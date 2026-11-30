@@ -7,7 +7,7 @@ import { WEEKS_PER_YEAR, DEFAULT_CONFIG, DEFAULT_TIMELINE } from '../state/ecosy
  * Se masque avec la touche H, et ne s'ouvre pas du tout si l'URL ne porte
  * pas `?debug` — la prod n'a pas à embarquer un panneau replié.
  */
-export function createDebugPanel(store, { onReset, grading, resolution, caustics, rockDetail, floor, sheen, kelp, life, farm, ocean, shafts, waterVolume, underwater, flora, seagrass } = {}) {
+export function createDebugPanel(store, { onReset, grading, resolution, caustics, rockDetail, floor, sheen, kelp, life, farm, ocean, shafts, waterVolume, underwater, flora, seagrass, schools } = {}) {
   if (!new URLSearchParams(location.search).has('debug')) return null
 
   const gui = new GUI({ title: 'NEMO — écosystème' })
@@ -149,6 +149,12 @@ export function createDebugPanel(store, { onReset, grading, resolution, caustics
   if (life) {
     const l = gui.addFolder('Faune ajoutée').close()
     for (const [label, object] of Object.entries(life)) l.add(object, 'visible').name(label)
+    // 0 = forme figée (un ellipsoïde qui glisse), 1 = banc qui tourne, s'étire et s'ouvre
+    if (schools) {
+      l.add({ live: 1 }, 'live', 0, 1.5, 0.05).name('Vie des bancs')
+        .onChange((v) => { for (const school of schools) school.liveliness = v })
+    }
+    if (underwater) l.add(underwater, 'ambientNeutral', 0, 1, 0.05).name('Lumière neutre du fond')
   }
 
   // Surface : détail des cages d'après photos, rides fines et reflets dans
