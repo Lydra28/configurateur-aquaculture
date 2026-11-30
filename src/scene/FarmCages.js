@@ -1,5 +1,7 @@
 import * as THREE from 'three'
 import { DEG, clamp, lerp } from '../core/math.js'
+import { trialMaterial } from '../render/PbrTrial.js'
+import { buildCageDetail, cageDetailMaterials, ROPE_COLOR } from './CageDetail.js'
 
 /**
  * Cages aquacoles semi-immergées — d'après les références « filet 1/3/4/5 » :
@@ -62,8 +64,9 @@ export class FarmCages {
     this._aligned = false
     this._presence = [true, true, true]
 
-    const structMat = new THREE.MeshLambertMaterial({ color: 0x15181b })
-    const railMat = new THREE.MeshLambertMaterial({ color: 0x2a2f33 })
+    // Essai PBR (?pbr) : tube plastique mouillé (lisse, non métallique), rambarde en acier.
+    const structMat = trialMaterial({ color: 0x15181b }, { roughness: 0.22, metalness: 0 })
+    const railMat = trialMaterial({ color: 0x2a2f33 }, { roughness: 0.3, metalness: 0.85 })
     const netVeilMat = new THREE.MeshLambertMaterial({
       color: 0x0d3038,
       transparent: true,
@@ -72,7 +75,16 @@ export class FarmCages {
       depthWrite: false,
     })
     const ropeMat = new THREE.MeshLambertMaterial({ color: 0x8fa8b2 })
-    this._mats = [structMat, railMat, netVeilMat, ropeMat]
+    const detailMats = cageDetailMaterials()
+    this._mats = [structMat, railMat, netVeilMat, ropeMat, ...Object.values(detailMats)]
+    this._detail = true
+    this._ropes = detailMats.ropes
+    /** Ce que l'océan reflète : collerettes (x, z, rayon, présence) et feux. Lu par Ocean. */
+    this.reflection = {
+      cages: CAGE_SLOTS.map(() => new THREE.Vector4()),
+      lampPos: CAGE_SLOTS.map(() => new THREE.Vector3()),
+      lampColor: CAGE_SLOTS.map(() => new THREE.Color(0, 0, 0)),
+    }
 
     for (let c = 0; c < CAGE_SLOTS.length; c++) {
       const slot = CAGE_SLOTS[c]
@@ -99,13 +111,16 @@ export class FarmCages {
         post.position.set(Math.cos(a) * R * 0.93, 0.68, Math.sin(a) * R * 0.93)
         top.add(post)
       }
-      const buoyMat = new THREE.MeshLambertMaterial({ color: slot.buoy })
+      const buoyMat = trialMaterial({ color: slot.buoy }, { roughness: 0.28, metalness: 0 })
       for (let b = 0; b < 2; b++) {
         const buoy = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), buoyMat)
         const a = b * Math.PI + 0.7
         buoy.position.set(Math.cos(a) * (R + 1.1), 0.15, Math.sin(a) * (R + 1.1))
         top.add(buoy)
       }
+      // détail d'après photos (supports, caillebotis, filets, feu) — groupe à part, débrayable
+      const detail = buildCageDetail(R, c, detailMats)
+      top.add(detail.group)
       this.above.add(top)
 
       /* ---- moitié immergée : jupe (voile + cordages + cerclages) + cône -- */
@@ -148,7 +163,7 @@ export class FarmCages {
       unscaled.push(weight)
       this.below.add(skirt)
 
-      this._cages.push({ slot, top, skirt, unscaled, phase: this._rnd() * 6.28 })
+      this._cages.push({ slot, top, skirt, unscaled, detail, phase: this._rnd() * 6.28 })
     }
   }
 
@@ -208,10 +223,13 @@ export class FarmCages {
     this._aligned = true
   }
 
-  /** Bob de houle réelle pour les collerettes ; la jupe reste stable. */
-  update(dt, elapsed, ocean) {
+  /** Bob de houle réelle pour les collerettes ; la jupe reste stable. Feux allumés quand le soleil baisse. */
+  update(dt, elapsed, ocean, sunElevation = 90) {
     if (!this._aligned) return
-    for (const cage of this._cages) {
+    // Feux éteints tant que le soleil est levé, pleins feux au crépuscule.
+    const night = this._detail ? clamp((7 - sunElevation) / 9, 0, 1) : 0
+    this._ropes.color.setHex(ROPE_COLOR).multiplyScalar(lerp(0.1, 1, clamp((sunElevation + 4) / 14, 0, 1)))
+    this._cages.forEach((cage, i) => {
       const { baseX, baseZ } = cage.top.userData
       // suit EXACTEMENT la houle rendue : la surface visible au pied de la
       // collerette est ce même sampleHeight
@@ -219,7 +237,21 @@ export class FarmCages {
       cage.top.position.y = h
       cage.top.rotation.z = Math.sin(elapsed * 0.5 + cage.phase) * 0.012
       cage.top.rotation.x = Math.cos(elapsed * 0.4 + cage.phase) * 0.012
-    }
+
+      const lit = cage.top.visible ? night * (0.7 + 0.3 * Math.sin(elapsed * 1.6 + i * 2.1)) : 0
+      const [r, g, b] = cage.detail.lampColor
+      cage.detail.lamp.material.color.setRGB(0.05 + r * lit, 0.05 + g * lit, 0.05 + b * lit)
+      this.reflection.lampColor[i].setRGB(r * lit, g * lit, b * lit)
+      cage.detail.lamp.getWorldPosition(this.reflection.lampPos[i])
+      this.reflection.cages[i].set(cage.top.position.x, cage.top.position.z,
+        cage.slot.radius * cage.top.scale.x, cage.top.visible ? 1 : 0)
+    })
+  }
+
+  /** Affiche ou masque le détail ajouté d'après photos (la collerette validée reste). */
+  setDetail(on) {
+    this._detail = on
+    for (const cage of this._cages) cage.detail.group.visible = on
   }
 
   /**

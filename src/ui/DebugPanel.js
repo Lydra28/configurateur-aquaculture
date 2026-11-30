@@ -7,7 +7,7 @@ import { WEEKS_PER_YEAR, DEFAULT_CONFIG, DEFAULT_TIMELINE } from '../state/ecosy
  * Se masque avec la touche H, et ne s'ouvre pas du tout si l'URL ne porte
  * pas `?debug` — la prod n'a pas à embarquer un panneau replié.
  */
-export function createDebugPanel(store, { onReset, grading, resolution, caustics, rockDetail, floor, sheen, kelp, life } = {}) {
+export function createDebugPanel(store, { onReset, grading, resolution, caustics, rockDetail, floor, sheen, kelp, life, farm, ocean } = {}) {
   if (!new URLSearchParams(location.search).has('debug')) return null
 
   const gui = new GUI({ title: 'NEMO — écosystème' })
@@ -126,6 +126,15 @@ export function createDebugPanel(store, { onReset, grading, resolution, caustics
   if (life) {
     const l = gui.addFolder('Faune ajoutée').close()
     for (const [label, object] of Object.entries(life)) l.add(object, 'visible').name(label)
+  }
+
+  // Surface : détail des cages d'après photos, rides fines et reflets dans
+  // l'eau — tout à 0 ou décoché = la surface d'avant.
+  if (farm && ocean) {
+    const s = gui.addFolder('Surface').close()
+    s.add({ detail: true }, 'detail').name('Cages détaillées').onChange((on) => farm.setDetail(on))
+    s.add(ocean.uniforms.uRipple, 'value', 0, 2, 0.05).name('Rides fines')
+    s.add(ocean.uniforms.uReflect, 'value', 0, 1.5, 0.05).name('Feux et ombre des cages')
   }
 
   // Étalonnage : réglage à l'œil, en direct — la case « Actif » permet la

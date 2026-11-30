@@ -78,6 +78,13 @@ export class Ocean {
       uSurfaceLevel: { value: 0 },
       uFogColor: { value: new THREE.Color(0.045, 0.165, 0.225) },
       uFogDensity: { value: 0.012 },
+
+      // détail de surface (30/11/2026) : 0 = coupé, image d'avant
+      uRipple: { value: 1 },
+      uReflect: { value: 1 },
+      uCage: { value: [0, 1, 2].map(() => new THREE.Vector4()) },
+      uLampPos: { value: [0, 1, 2].map(() => new THREE.Vector3()) },
+      uLampColor: { value: [0, 1, 2].map(() => new THREE.Color(0, 0, 0)) },
     }
 
     this.material = new THREE.ShaderMaterial({
@@ -150,6 +157,13 @@ export class Ocean {
   setUnderwaterFog(color, density) {
     this.uniforms.uFogColor.value.copy(color)
     this.uniforms.uFogDensity.value = density
+  }
+
+  /** Branche ce que l'eau doit refléter : collerettes et feux de la ferme (FarmCages.reflection). */
+  bindReflections({ cages, lampPos, lampColor }) {
+    this.uniforms.uCage.value = cages
+    this.uniforms.uLampPos.value = lampPos
+    this.uniforms.uLampColor.value = lampColor
   }
 
   update(elapsed, camera) {

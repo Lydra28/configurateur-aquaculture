@@ -3,6 +3,7 @@ import { fbm2D } from '../core/valueNoise.js'
 import { clamp, lerp } from '../core/math.js'
 import { FLOOR_Y, floorHeight } from './Underwater.js'
 import { RockDetail } from './RockDetail.js'
+import { trialMaterial } from '../render/PbrTrial.js'
 
 /**
  * Minéral — asset pilote de la famille (référence : « granite marin.webp »).
@@ -156,7 +157,7 @@ export class Rocks {
     variants.forEach((geometry, v) => {
       // flatShading : chaque facette attrape la lumière — sans lui, la dalle
       // fracturée redevient une masse lisse et sombre.
-      const material = new THREE.MeshLambertMaterial({ flatShading: true })
+      const material = trialMaterial({ flatShading: true }, { roughness: 0.78, metalness: 0, envMapIntensity: 1 })
       this.detail.patch(material, { halfHeight: BLOCK_HALF_HEIGHT })
       caustics?.patch(material)
       const mesh = new THREE.InstancedMesh(geometry, material, perVariant)
@@ -186,7 +187,7 @@ export class Rocks {
 
     // --- Galets : un semis près des arêtes et en nappes -----------------
     const pebbleGeometry = buildPebbleGeometry()
-    const pebbleMaterial = new THREE.MeshLambertMaterial({})
+    const pebbleMaterial = trialMaterial({}, { roughness: 0.45, metalness: 0, envMapIntensity: 1 })
     this.detail.patch(pebbleMaterial, { halfHeight: PEBBLE_HALF_HEIGHT, strata: 0 })
     caustics?.patch(pebbleMaterial)
     this.pebbles = new THREE.InstancedMesh(pebbleGeometry, pebbleMaterial, pebbleCount)

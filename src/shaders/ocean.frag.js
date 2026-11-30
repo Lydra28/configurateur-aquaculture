@@ -24,6 +24,13 @@ uniform float uSurfaceLevel;
 uniform vec3  uFogColor;
 uniform float uFogDensity;
 
+// --- détail de surface ajouté le 30/11/2026 (0 = coupé, image d'avant) ---
+uniform float uRipple;        // rides fines, sous le clapot
+uniform float uReflect;       // traînées des feux et ombre au pied des collerettes
+uniform vec4  uCage[3];       // x, z, rayon, présence
+uniform vec3  uLampPos[3];
+uniform vec3  uLampColor[3];
+
 in vec3  vWorldPos;
 in vec3  vNormal;
 in float vFold;
@@ -58,7 +65,8 @@ float fresnelSchlick(float cosTheta) {
  * On ne déplace rien — on ne perturbe que la pente, ce qui suffit puisque
  * l'œil lit l'eau par son spéculaire, pas par sa silhouette.
  */
-vec2 detailSlope(vec2 p, float fade) {
+vec2 detailSlope(vec2 p, float fade, float footprint, out float lost) {
+  lost = 0.0;
   if (fade <= 0.001) return vec2(0.0);
   vec2 slope = vec2(0.0);
   vec2 drift = vec2(uTime * 0.035, uTime * -0.021);
@@ -67,10 +75,23 @@ vec2 detailSlope(vec2 p, float fade) {
   slope += noised((p - drift * 11.0) * 0.21).yz * 0.30;
   slope += noised((p + drift * 19.0) * 0.52).yz * 0.16;
 
+  // Rides (40 cm à 1 m) : le grain qui manquait sous le clapot. Chaque couche
+  // s'efface quand un pixel couvre plus qu'une demi-ride — sinon elle
+  // fourmille — et ce qu'elle ne dessine plus devient de la rugosité.
+  if (uRipple > 0.0) {
+    float w1 = 1.0 - smoothstep(0.25, 0.7, footprint * 1.1);
+    float w2 = 1.0 - smoothstep(0.25, 0.7, footprint * 2.4);
+    slope += noised((p + drift * 23.0) * 1.1).yz * 0.2 * w1 * uRipple;
+    slope += noised((p - drift * 31.0) * 2.4).yz * 0.13 * w2 * uRipple;
+    lost = ((1.0 - w1) * 0.2 + (1.0 - w2) * 0.13) * uRipple * fade;
+  }
+
   return slope * fade * (0.45 + 0.55 * uWaveEnergy);
 }
 
 void main() {
+  // surface d'eau couverte par un pixel (m) — calculée ici, hors de toute branche
+  float footprint = max(length(dFdx(vWorldPos.xz)), length(dFdy(vWorldPos.xz)));
   vec3 viewVec = uCameraPos - vWorldPos;
   float dist = length(viewVec);
   vec3 V = viewVec / dist;
@@ -83,7 +104,8 @@ void main() {
   // Passage normale → gradient de hauteur, pour additionner proprement le
   // micro-relief au relief de houle avant de reconstruire.
   vec2 gradient = vec2(-Ng.x, -Ng.z) / max(Ng.y, 0.05);
-  gradient += detailSlope(vWorldPos.xz, vDetail);
+  float lostDetail;
+  gradient += detailSlope(vWorldPos.xz, vDetail, footprint, lostDetail);
   vec3 N = normalize(vec3(-gradient.x, 1.0, -gradient.y));
   if (underwater) N = -N;
 
@@ -101,6 +123,7 @@ void main() {
   // au lieu d'un point brûlé. C'est un choix physique, pas un réglage d'artiste.
   float roughness = mix(0.30, 0.042, vDetail);
   roughness = mix(roughness, 0.22, uScum * 0.7);
+  roughness = min(roughness + lostDetail * 0.07, 0.5);
   float alpha = max(roughness * roughness, 1e-3);
 
   vec3 color;
@@ -115,6 +138,28 @@ void main() {
     // résultat, dérivée continue, pas d'arête.
     R.y = sqrt(R.y * R.y + 0.006) * 0.94 + 0.015;
     vec3 reflection = textureLod(uEnvMap, normalize(R), roughness * uEnvMaxLod * 0.85).rgb;
+
+    // --- La ferme sur l'eau ------------------------------------------
+    // Chaque feu laisse une traînée, étirée par le clapot (c'est la normale
+    // ridée qui la dessine) ; au pied des tubes, l'eau s'assombrit : la
+    // collerette y est posée, pas collée par-dessus. (Un vrai reflet de la
+    // structure a été essayé : sur la houle il se déchire en taches, retiré.)
+    vec3 lampGlint = vec3(0.0);
+    float contact = 0.0;
+    if (uReflect > 0.0) {
+      vec3 Rr = reflect(-V, N);
+      for (int i = 0; i < 3; i++) {
+        float r = uCage[i].z;
+        float toRing = abs(length(vWorldPos.xz - uCage[i].xy) - r * 0.93) - r * 0.07;
+        contact = max(contact, uCage[i].w * (1.0 - smoothstep(0.0, 2.2, toRing)));
+        vec3 toLamp = uLampPos[i] - vWorldPos;
+        float lampDist = max(length(toLamp), 1e-3); // feux encore à l'origine avant le placement des cages
+        float glint = pow(max(dot(Rr, toLamp / lampDist), 0.0), 240.0);
+        lampGlint += uLampColor[i] * glint / (1.0 + lampDist * lampDist * 0.004);
+      }
+      lampGlint *= uReflect;
+      contact *= 0.4 * uReflect;
+    }
 
     // Spéculaire solaire analytique (le disque est retiré de la cubemap).
     vec3 H = normalize(V + L);
@@ -153,7 +198,7 @@ void main() {
     body += subsurface;
 
     float F = fresnelSchlick(NoV) * (1.0 - roughness * 0.35);
-    color = mix(body, reflection, F) + sunSpecular;
+    color = (mix(body, reflection, F) + sunSpecular) * (1.0 - contact) + lampGlint * (0.3 + F);
 
     // --- Écume ---------------------------------------------------------
     // Là où le jacobien passe sous 1, la surface se replie : c'est le déferlement.

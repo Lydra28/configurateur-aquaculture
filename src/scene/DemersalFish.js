@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { clamp, lerp } from '../core/math.js'
 import { FLOOR_Y, floorHeight } from './Underwater.js'
 import { ROCK_RIDGES } from './Rocks.js'
+import { trialMaterial } from '../render/PbrTrial.js'
 
 /**
  * Poissons de fond — bar européen et daurade royale (références « bar 1 » et
@@ -126,10 +127,11 @@ export class DemersalFish {
     this._pops = []
 
     const makeMaterial = () => {
-      const material = new THREE.MeshLambertMaterial({
-        vertexColors: true,
-        side: THREE.DoubleSide,
-      })
+      // Essai PBR (?pbr) : des écailles renvoient la lumière, un peu comme du métal dépoli.
+      const material = trialMaterial(
+        { vertexColors: true, side: THREE.DoubleSide },
+        { roughness: 0.36, metalness: 0.2, envMapIntensity: 1.6 },
+      )
       material.onBeforeCompile = (shader) => {
         shader.uniforms.uTime = this._time
         shader.vertexShader = shader.vertexShader

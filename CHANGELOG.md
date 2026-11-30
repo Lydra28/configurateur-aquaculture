@@ -969,3 +969,43 @@ score n'était qu'une somme, un bon choix ne compensait jamais un mauvais.
   erreur console. Non vérifié : les facteurs et les seuils de niveau avec le
   groupe ; textes d'aide non retouchés (ils ne disent pas encore que les
   choix se compensent).
+
+## 30/11/2026 — cages détaillées d'après photos, eau plus fine, feux (Claude, demande de Romain)
+
+Point de départ : une démo Three.js « quasi jeu vidéo » vue sur X (mer de
+nuit, plateforme, feux rouges). Deux essais d'abord, derrière `?pbr`
+(`render/PbrTrial.js`, débrayé par défaut) : passer roches et poissons de
+fond en matériaux physiques ne change presque rien sous l'eau (coût nul) ;
+en surface, sur les tubes fins d'origine, guère plus. Le réalisme de la démo
+tient à ses modèles et à ses lumières, pas au type de matériau. D'où ce lot,
+en code, d'après quatre photos de cages fournies par Romain.
+
+- **`scene/CageDetail.js`** (nouveau) : sur chaque collerette, supports
+  moulés en A à cheval sur les tubes, main courante orange, caillebotis par
+  sections, filet de retenue jusqu'à la main courante, filet anti-oiseaux
+  tendu vers un anneau central surélevé, feu de signalisation (rouge, blanc,
+  vert) allumé quand le soleil passe sous ~7°. Groupe à part : la collerette
+  validée ne change pas, `FarmCages.setDetail(false)` masque le tout.
+- **Océan** (`shaders/ocean.frag.js`, `scene/Ocean.js`) : `uRipple`, deux
+  couches de rides (40 cm à 1 m) sous le clapot, effacées quand un pixel en
+  couvre plus d'une demi (ce qui n'est plus dessiné passe en rugosité) ;
+  `uReflect`, traînée de chaque feu sur l'eau et ombre au pied des tubes.
+  Les deux à 0 = l'eau d'avant.
+- Essayé puis retiré : le reflet de la structure dans l'eau (rayon réfléchi ∩
+  cylindre de la cage) — sur la houle il se déchire en taches détachées.
+  Non fait : passer le ciel reflété de 128 à 256 px (ciel en dégradé, sans
+  nuages : rien à y gagner, raisonnement non mesuré).
+- Panneau debug « Surface » : Cages détaillées, Rides fines, Feux et ombre
+  des cages.
+- Mesuré (GPU intégré AMD, 1920×1080, 4×, passe émergée, quatre passages) :
+  3,7 → 4,3 à 5,0 ms, presque tout pour les cages (une quarantaine d'objets
+  de plus) ; les rides et les feux sont dans le bruit. Fourmillement (pixels
+  d'eau changeant de plus de 12 niveaux en 1/60 s) : 2,9 → 4,8 % le soir,
+  5,7 → 8,7 % à midi avec les rides — elles bougent, mais c'est aussi un
+  risque de scintillement à juger en mouvement.
+- Vérifié : 35/35 tests, build OK, A/B au même instant (boucle figée) le
+  soir, à midi et au crépuscule, aucune erreur console. Limites : la caméra
+  est à 11 m et l'eau n'occupe qu'un tiers de l'écran, les rides restent
+  discrètes ; de nuit et quand l'heure change, les cages sortent du cadre
+  (défaut antérieur : placées une fois, la caméra suit le soleil) ; accord
+  du groupe à obtenir (ajout au décor validé).

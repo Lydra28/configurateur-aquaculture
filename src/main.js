@@ -7,6 +7,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { Sky } from './scene/Sky.js'
 import { Ocean } from './scene/Ocean.js'
 import { Underwater, FLOOR_Y } from './scene/Underwater.js'
+import { PBR_TRIAL, UnderwaterEnvironment, SurfaceTrial } from './render/PbrTrial.js'
 import { Rocks } from './scene/Rocks.js'
 import { Flora } from './scene/Flora.js'
 import { KelpForest } from './scene/KelpForest.js'
@@ -67,6 +68,8 @@ scene.add(ocean.mesh)
 // la flore atlantique (laminaire, fucus, zostère) arrive par le même chemin.
 const underwater = new Underwater({ moundCount: 0, kelpCount: 0 })
 scene.add(underwater.group)
+// Essai « rendu réaliste » : rien n'est créé sans `?pbr` dans l'URL.
+const pbrEnvironment = PBR_TRIAL ? new UnderwaterEnvironment(renderer) : null
 
 // Les objets du fond reçoivent le même réseau de caustiques que le sol.
 const rocks = new Rocks({ caustics: underwater.caustics })
@@ -105,6 +108,8 @@ underwater.group.add(demersals.group)
 // visibilité est basculée dans renderAbove/renderBelow, comme underwater).
 const farm = new FarmCages()
 scene.add(farm.above, farm.below)
+const surfaceTrial = PBR_TRIAL ? new SurfaceTrial(renderer, farm) : null
+ocean.bindReflections(farm.reflection)
 
 // Poissons d'élevage : dans le monde immergé (masquage par passe hérité).
 const cagedFish = new CagedFish(farm, { sheen: underwater.sheen })
@@ -231,7 +236,7 @@ store.subscribe((state) => {
   applyImpact(scenarioDirector.active ? mergeScenario(scenarioDirector._current) : state)
 })
 
-const panel = createDebugPanel(store, { grading, resolution, caustics: underwater.caustics, rockDetail: rocks.detail, floor: underwater.floorUniforms, sheen: underwater.sheen, kelp,
+const panel = createDebugPanel(store, { grading, resolution, caustics: underwater.caustics, rockDetail: rocks.detail, floor: underwater.floorUniforms, sheen: underwater.sheen, kelp, farm, ocean,
   life: { 'Banc de maquereaux': mackerel.mesh, Requin: shark.group, 'Méduses': jellyfish.mesh },
 })
 
@@ -350,8 +355,10 @@ function frame() {
   shot.update(dt)
   shot.aimSun(sky.sunDirection, SUN_FRAMING, dt, store.derived.sunElevation)
 
-  sky.update(renderer)
+  const skyChanged = sky.update(renderer)
+  surfaceTrial?.update(sky, skyChanged)
   underwater.update(elapsed, shot.below, sky, resolution.pixelRatio)
+  pbrEnvironment?.update(scene, underwater, elapsed)
   flora.update(elapsed)
   kelp.update(elapsed, underwater.lightColor, underwater.ambientColor)
   sardines.update(dt, elapsed, shot.heading)
@@ -359,7 +366,7 @@ function frame() {
   shark.update(dt, elapsed, shot.heading)
   jellyfish.update(dt, elapsed, shot.heading, shot.below, underwater.ambientColor)
   demersals.update(dt, elapsed, shot.heading)
-  farm.update(dt, elapsed, ocean)
+  farm.update(dt, elapsed, ocean, store.derived.sunElevation)
   cagedFish.update(dt, elapsed)
   farmWaste.update(elapsed)
   const scenarioState = scenarioDirector.update(dt)
