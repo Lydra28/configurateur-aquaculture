@@ -70,10 +70,12 @@ void main() {
   float wide = 0.5 + 0.5 * noised(around * 9.0 + uTime * 0.07).x;
   float fine = 0.5 + 0.5 * noised(around * 31.0 + 7.0 - uTime * 0.11).x;
   float rays = smoothstep(0.42, 0.85, wide) * (0.45 + 0.55 * fine) * pow(mu, 3.0);
-  // ils naissent sous la surface et s'éteignent avant le fond
-  rays *= smoothstep(-0.25, 0.25, dir.y);
 
-  color += uGlowColor * (uGlow * glow + uRays * rays);
+  // Lueur et rayons s'éteignent AVANT l'horizon : dessous, le fond doit être
+  // exactement la teinte du brouillard, sinon le bord lointain du sol (fondu
+  // dans cette teinte) se découpe en un trait sur une eau plus claire.
+  float aboveHorizon = smoothstep(0.0, 0.3, dir.y);
+  color += uGlowColor * (uGlow * glow + uRays * rays) * aboveHorizon;
   fragColor = vec4(color, 1.0);
 }
 `

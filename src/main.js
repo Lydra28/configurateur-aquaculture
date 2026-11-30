@@ -11,6 +11,7 @@ import { WaterVolume } from './scene/WaterVolume.js'
 import { PBR_TRIAL, UnderwaterEnvironment, SurfaceTrial } from './render/PbrTrial.js'
 import { Rocks } from './scene/Rocks.js'
 import { Flora } from './scene/Flora.js'
+import { Seagrass } from './scene/Seagrass.js'
 import { KelpForest } from './scene/KelpForest.js'
 import { Sardines, MACKEREL_PALETTE } from './scene/Sardines.js'
 import { Shark } from './scene/Shark.js'
@@ -83,6 +84,10 @@ underwater.group.add(rocks.group) // hérite du masquage par passe
 
 const flora = new Flora({ caustics: underwater.caustics })
 underwater.group.add(flora.group)
+// Herbier dense, planté par rapport au regard : il remplace les touffes de zostère de Flora.
+const seagrass = new Seagrass({ caustics: underwater.caustics, rocks: rocks.footprints })
+underwater.group.add(seagrass.group)
+flora.setZosteraVisible(false)
 
 // Forêt de kelp géant : colonnes du fond à la surface, plantées par rapport au regard.
 const kelp = new KelpForest()
@@ -194,6 +199,7 @@ function applyImpact(state) {
   waterVolume.applyEcosystem(state)
   rocks.applyEcosystem(state)
   flora.applyEcosystem(state)
+  seagrass.applyEcosystem(state)
   kelp.applyEcosystem(state)
   sardines.applyEcosystem(state)
   mackerel.applyEcosystem(state)
@@ -249,7 +255,7 @@ store.subscribe((state) => {
   applyImpact(scenarioDirector.active ? mergeScenario(scenarioDirector._current) : state)
 })
 
-const panel = createDebugPanel(store, { grading, resolution, caustics: underwater.caustics, rockDetail: rocks.detail, floor: underwater.floorUniforms, sheen: underwater.sheen, kelp, farm, ocean, shafts, waterVolume, underwater,
+const panel = createDebugPanel(store, { grading, resolution, caustics: underwater.caustics, rockDetail: rocks.detail, floor: underwater.floorUniforms, sheen: underwater.sheen, kelp, farm, ocean, shafts, waterVolume, underwater, flora, seagrass,
   life: { 'Banc de maquereaux': mackerel.mesh, Requin: shark.group, 'Méduses': jellyfish.mesh },
 })
 
@@ -374,7 +380,8 @@ function frame() {
   underwater.update(elapsed, shot.below, sky, resolution.pixelRatio)
   waterVolume.update(elapsed, sky)
   pbrEnvironment?.update(scene, underwater, elapsed)
-  flora.update(elapsed)
+  flora.update(elapsed, underwater.lightColor, underwater.ambientColor)
+  seagrass.update(elapsed, underwater.lightColor, underwater.ambientColor)
   kelp.update(elapsed, underwater.lightColor, underwater.ambientColor)
   sardines.update(dt, elapsed, shot.heading)
   mackerel.update(dt, elapsed, shot.heading)
@@ -425,6 +432,7 @@ requestAnimationFrame(() => {
   // maintenant que le cap est verrouillé.
   fixedLife.alignToView(shot.heading, shot.below)
   kelp.alignToView(shot.heading)
+  seagrass.alignToView(shot.heading)
   farm.alignToView(shot.heading, shot.below, shot.above)
   frame()
   document.getElementById('loader')?.classList.add('done')
@@ -438,7 +446,7 @@ window.NEMO = {
   get state() { return store.derived },
   /** Accès direct aux objets de scène — réglage, tests, captures de référence. */
   three: {
-    scene, renderer, sky, ocean, underwater, waterVolume, rocks, flora, kelp, sardines, mackerel, shark, jellyfish, fixedLife, demersals, farm, cagedFish, farmWaste, shafts, bubbles,
+    scene, renderer, sky, ocean, underwater, waterVolume, rocks, flora, seagrass, kelp, sardines, mackerel, shark, jellyfish, fixedLife, demersals, farm, cagedFish, farmWaste, shafts, bubbles,
     shot, split, composer, grading, resolution,
     // Compat : « la caméra » par défaut est celle du monde submergé.
     get camera() { return shot.below },

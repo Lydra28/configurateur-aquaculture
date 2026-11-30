@@ -1109,3 +1109,43 @@ quatre étapes : 1 lumière et volume d'eau (ce lot), 2 flore basse, 3 animaux,
   turquoise au bleu), accord du groupe à obtenir ; réglé à l'œil sur
   captures, pas jugé en mouvement ; de nuit le fond est plus sombre qu'avant ;
   les rayons du fond s'ajoutent aux rais existants (`LightShafts`, à 0,35).
+
+## 30/11/2026 — trait à l'horizon du fond, herbier de zostère, étape 2 du réalisme du fond (Claude, demande de Romain)
+
+- **Trait dans le fond de l'eau** (retour de Romain) : la lueur du soleil
+  s'ajoutait aussi sous l'horizon ; le bord lointain du sol, fondu dans la
+  teinte du brouillard, s'y découpait en une ligne ondulée. Lueur et rayons
+  s'éteignent maintenant avant l'horizon (`WaterVolume`, `aboveHorizon`).
+  Vérifié sur capture en contraste étiré, avant / après.
+- **`scene/Seagrass.js`** (nouveau), d'après deux photos d'herbier fournies
+  par Romain et la référence « zostère marine » : une nappe dense (3 variantes
+  × 1 200 touffes d'une quinzaine de brins), brins couchés par le courant,
+  chacun orienté et vrillé à sa façon, onde de houle qui traverse l'herbier
+  (phase tirée de la position de la touffe), pointes allumées à contre-jour.
+  Planté par rapport au regard, par rejet : nappes aux contours de bruit,
+  plus denses près de l'œil, jamais sur la roche. Même récit que la zostère
+  d'origine : l'herbier recule avec la clarté et la biodiversité.
+- Il remplace les touffes de zostère de `Flora`, masquées tant qu'il est
+  affiché. Panneau debug « Flore basse » : décocher « Herbier détaillé »
+  redonne le décor d'avant ; mouvement et lueurs réglables.
+- **`scene/leafLight.js`** (nouveau) + `Flora` : contre-jour des lames
+  (laminaires, fucus) à 0,2, pour qu'elles ne virent pas au sarcelle sombre
+  sous l'ambiante devenue bleue. À 0,4 les laminaires dorées sortaient beiges.
+- Premier jet raté, à retenir : à l'échelle réelle (touffes de 1 à 2 m vues de
+  40 m), l'herbier se lisait comme des points sombres. Agrandi de 2 fois,
+  comme le reste de la flore du décor, et éclairci.
+- Relecture indépendante : rien de bloquant. Corrigés : l'herbier n'évitait
+  que les arêtes rocheuses, pas les blocs isolés (`Rocks.footprints` donne
+  maintenant l'emprise de chaque bloc) ; touffe sans place non plantée ;
+  tirage repris de zéro à chaque placement ; couleurs réécrites seulement
+  quand l'état change. Laissé : `seededRandom` recopié dans trois modules.
+- Mesuré (GPU intégré AMD, 1920×1080, 4×, passe immergée, deux passages) :
+  5,9 → 6,6 à 6,7 ms (environ 430 000 triangles de plus).
+- Vérifié : 42/42 tests, build OK, captures aux quatre moments, ferme propre
+  (herbier présent) contre pire ferme (herbier disparu), aucune erreur console.
+- Limites : **changement du décor validé** (zostère remplacée), accord du
+  groupe à obtenir ; la plus grande nappe tombe en bas à gauche, en partie
+  sous le panneau du configurateur à l'écran F ; une partie de la faune fixe
+  garantie (étoiles, oursins) peut se retrouver dans l'herbe ; mouvement non
+  jugé à l'œil (captures fixes) ; laminaires et fucus gardent leur géométrie
+  d'origine (éventails plats), à refaire avec des photos.

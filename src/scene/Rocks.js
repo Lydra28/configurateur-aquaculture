@@ -153,6 +153,10 @@ export class Rocks {
       })
     }
 
+    // Emprise au sol de chaque bloc, pour ce qui se plante autour (herbier).
+    this.footprints = placements.slice(0, variants.length * perVariant)
+      .map((p) => ({ x: p.x, z: p.z, radius: p.scale * 0.75 }))
+
     const dummy = new THREE.Object3D()
     variants.forEach((geometry, v) => {
       // flatShading : chaque facette attrape la lumière — sans lui, la dalle

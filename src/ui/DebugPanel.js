@@ -7,7 +7,7 @@ import { WEEKS_PER_YEAR, DEFAULT_CONFIG, DEFAULT_TIMELINE } from '../state/ecosy
  * Se masque avec la touche H, et ne s'ouvre pas du tout si l'URL ne porte
  * pas `?debug` — la prod n'a pas à embarquer un panneau replié.
  */
-export function createDebugPanel(store, { onReset, grading, resolution, caustics, rockDetail, floor, sheen, kelp, life, farm, ocean, shafts, waterVolume, underwater } = {}) {
+export function createDebugPanel(store, { onReset, grading, resolution, caustics, rockDetail, floor, sheen, kelp, life, farm, ocean, shafts, waterVolume, underwater, flora, seagrass } = {}) {
   if (!new URLSearchParams(location.search).has('debug')) return null
 
   const gui = new GUI({ title: 'NEMO — écosystème' })
@@ -132,6 +132,17 @@ export function createDebugPanel(store, { onReset, grading, resolution, caustics
     k.add(kelp.group, 'visible').name('Visible')
     k.add(kelp.uniforms.uKelpSway, 'value', 0, 2, 0.05).name('Mouvement')
     k.add(kelp, 'glow', 0, 1.5, 0.05).name('Lueur')
+  }
+
+  // Flore basse : l'herbier détaillé remplace les touffes de zostère d'origine
+  // (décocher = le décor d'avant) ; les lueurs à 0 coupent le contre-jour.
+  if (flora && seagrass) {
+    const f = gui.addFolder('Flore basse').close()
+    f.add(seagrass.group, 'visible').name('Herbier détaillé')
+      .onChange((on) => flora.setZosteraVisible(!on))
+    f.add(seagrass.uniforms.uGrassSway, 'value', 0, 2, 0.05).name("Mouvement de l'herbier")
+    f.add(seagrass, 'glow', 0, 1.5, 0.05).name("Lueur de l'herbier")
+    f.add(flora, 'glow', 0, 1.5, 0.05).name('Lueur laminaires et fucus')
   }
 
   // Faune ajoutée : une case par famille, pour comparer avec le décor d'avant.

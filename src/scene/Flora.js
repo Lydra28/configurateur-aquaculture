@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { clamp, lerp } from '../core/math.js'
 import { FLOOR_Y, floorHeight } from './Underwater.js'
 import { ROCK_RIDGES } from './Rocks.js'
+import { leafLight } from './leafLight.js'
 
 /**
  * Flore atlantique — famille d'assets reconstruits d'après références.
@@ -253,6 +254,9 @@ export class Flora {
   constructor({ laminariaCount = 1250, fucusCount = 680, zosteraCount = 1850, caustics = null } = {}) {
     this.group = new THREE.Group()
     this._time = { value: 0 }
+    // Contre-jour des lames (réglage debug) : 0 = l'éclairage d'avant.
+    this.glow = 0.2
+    this._light = { value: new THREE.Color() }
     this._species = { laminaria: [], fucus: [], zostera: [] }
     const rnd = seededRandom(20260918)
     const dummy = new THREE.Object3D()
@@ -266,16 +270,27 @@ export class Flora {
         })
         material.onBeforeCompile = (shader) => {
           shader.uniforms.uTime = this._time
+          shader.uniforms.uFloraLight = this._light
           shader.vertexShader = shader.vertexShader
             .replace('#include <common>', `#include <common>
               uniform float uTime;
               attribute float aSway;
-              attribute float aH;`)
+              attribute float aH;
+              varying float vFloraGlow;`)
             .replace('#include <begin_vertex>', `#include <begin_vertex>
               float swell = aH * (0.55 + 0.45 * sin(uTime * 0.23 + aSway * 0.7));
               transformed.x += sin(uTime * 0.85 + aSway) * swell * 0.34;
               transformed.z += cos(uTime * 0.63 + aSway * 1.31) * swell * 0.26;
-              transformed.z += aH * 0.22;`)
+              transformed.z += aH * 0.22;
+              vFloraGlow = aH;`)
+          shader.fragmentShader = shader.fragmentShader
+            .replace('#include <common>', `#include <common>
+              uniform vec3 uFloraLight;
+              varying float vFloraGlow;`)
+            .replace('#include <opaque_fragment>', `
+              // Contre-jour : la lumière traverse les lames, surtout vers le haut.
+              outgoingLight += diffuseColor.rgb * uFloraLight * (0.3 + 0.7 * vFloraGlow);
+              #include <opaque_fragment>`)
         }
         caustics?.patch(material)
         const mesh = new THREE.InstancedMesh(builder(seed), material, perVariant)
@@ -395,8 +410,15 @@ export class Flora {
     }
   }
 
-  update(elapsed) {
+  /** Les touffes de zostère d'origine s'effacent quand l'herbier détaillé (Seagrass) est affiché. */
+  setZosteraVisible(visible) {
+    for (const { mesh } of this._species.zostera) mesh.visible = visible
+  }
+
+  /** @param lightColor, ambientColor lumière filtrée par la colonne d'eau (Underwater) */
+  update(elapsed, lightColor, ambientColor) {
     this._time.value = elapsed
+    leafLight(this._light.value, lightColor, ambientColor, this.glow)
   }
 
   dispose() {
