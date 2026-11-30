@@ -1241,3 +1241,58 @@ l'horizontale sur elles-mêmes alors que ça doit tourner comme une tornade ».
   banc suivi sur 15 s, bord droit avant / après.
 - Limites : la bande rose de la truite se lit mal à distance ; mouvement
   jugé sur images fixes ; `Sardines.js` dépasse 300 lignes.
+
+## 30/11/2026 — récif rocheux, étape 4 du réalisme du fond (Claude, demande de Romain)
+
+Demande : « un système de roche plus complexe, avec des oursins, des algues
+dessus, des reflets », et des massifs dans le fond aussi. Références
+collectées une recherche à la fois, rangées dans `assets/references/` :
+massifs (8), roche colonisée (10), algues accrochées (6), oursins dans la
+roche (5), lumière sur la roche (6). Deux images ressemblent à de l'image de
+synthèse et sont nommées ainsi ; elles servent d'ambiance, pas de preuve.
+
+- **`scene/RockReef.js`** (nouveau) : des massifs COMPOSÉS, plantés par
+  rapport au regard. Massif principal au centre-droit (deux gros blocs
+  portent une dalle : dessous, une fenêtre sur le sable ; un grand bloc
+  derrière ; moyens, éboulis et cailloux au pied), un second à droite, trois
+  masses au large que le voile réduit à des silhouettes. S'ajoute aux roches
+  d'origine ; `group.visible = false` le retire.
+- **`scene/reefRock.js`** (nouveau) : bloc = sphère bosselée puis entaillée
+  par des plans (premier jet sans entailles : des « patates » lisses).
+  Matière peinte selon l'orientation de la face : croûtes roses, taches vert
+  pâle, gazon brun-doré sur le dessus, moules bleu-noir sur les flancs,
+  éponges orange ; grain par normale bruitée ; dessus doré par la lumière,
+  flancs et assise dans l'ombre.
+- **`scene/reefLife.js`** (nouveau) : ce qui s'accroche, posé sur la surface
+  réelle des blocs — laminaires en bouquet sur le dessus, fucus en haut des
+  flancs, anémones rouges par groupes, oursins serrés dans les creux. Un bloc
+  brouté par les oursins ne porte pas de laminaires (vu sur les photos).
+- **`scene/algae.js`** (nouveau) : laminaire refaite en tige + bouquet de
+  lanières qui retombent, fucus en buisson, anémone. `Flora` utilise ces
+  géométries : toutes les laminaires et tous les fucus du décor changent
+  (ils étaient des éventails plats).
+- **`scene/swayMaterial.js`** : le matériau ondulant de l'herbier, partagé
+  avec les plantes du récif. `core/math.js` : `seededRandom`.
+- Récit : quand le milieu se dégrade, la roche perd ses couleurs et s'envase,
+  les laminaires reculent, les anémones disparaissent.
+- Panneau debug « Récif » : Visible, Contraste dessus / flancs, Lueur des
+  algues.
+- Relecture indépendante : rien de bloquant. Corrigés : la faune du sable
+  garantie évite maintenant les blocs ; normale réelle de la surface pour
+  poser ce qui s'accroche (celle d'un ellipsoïde faisait pencher à côté des
+  cassures) ; emprise des blocs élargie pour l'herbier ; oursins du récif
+  avec le même émissif que ceux du sable ; un second placement replante au
+  lieu d'empiler ; `seededRandom` importé dans `Flora` et `FixedLife`.
+  Ajouté : `tests/reef.test.js` (4 tests). Laissé : quatre fonctions de
+  plus de 40 lignes, pas de géométrie allégée pour cailloux et lointains,
+  kelp et roches d'origine qui peuvent traverser un massif.
+- Mesuré (GPU intégré AMD, 1920×1080, 4×, passe immergée, deux passages) :
+  6,6 à 7,2 ms avec le récif ; la mesure d'avant ce lot allait de 6,1 à 7,5
+  selon le moment : pas d'écart mesurable.
+- Vérifié : 46/46 tests, build OK, captures aux quatre moments, ferme propre
+  contre pire ferme, orientation des faces des blocs contrôlée par script.
+- Limites : **ajout au décor validé**, accord du groupe à obtenir ; pas
+  d'ombre portée des blocs sur le sable (prochaine étape : les ombres) ; la
+  faune fixe garantie (étoiles, oursins du sable) peut tomber sous un bloc ;
+  le tapis d'oursins « milieu déséquilibré » n'est pas mis en récit (à
+  décider avec le groupe) ; mouvement des algues jugé sur images fixes.

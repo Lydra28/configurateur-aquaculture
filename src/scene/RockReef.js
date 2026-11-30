@@ -1,0 +1,210 @@
+import * as THREE from 'three'
+import { clamp, lerp, seededRandom } from '../core/math.js'
+import { FLOOR_Y, floorHeight } from './Underwater.js'
+import { createBoulder, createReefMaterial } from './reefRock.js'
+import { buildLaminariaGeometry, buildFucusGeometry, buildAnemoneGeometry } from './algae.js'
+import { buildUrchinGeometry } from './FixedLife.js'
+import { createSwayMaterial } from './swayMaterial.js'
+import { populateReef } from './reefLife.js'
+import { leafLight } from './leafLight.js'
+
+/**
+ * Récif rocheux — des MASSIFS composés, d'après les photos fournies par
+ * Romain le 30/11/2026 (« roche-… », « roche-vie-… », « oursins-roche-… »).
+ *
+ * Les roches d'origine (`Rocks.js`) sont des blocs isolés, semés. Ici les
+ * blocs s'empilent : deux gros portent une dalle (la fenêtre où l'on voit le
+ * sable derrière), un grand ferme le fond, des moyens et un éboulis garnissent
+ * le pied. La roche est vivante (matière de `reefRock.js`) et porte ce qui
+ * s'y accroche (`reefLife.js`) : laminaires sur le dessus, fucus, anémones,
+ * oursins dans les creux.
+ *
+ * Planté par rapport au regard, une fois le cap verrouillé : un massif
+ * principal au centre-droit, un second à droite, trois simples silhouettes
+ * au large. S'AJOUTE au décor : `group.visible = false` le retire.
+ *
+ * Récit : quand le milieu se dégrade, la roche perd ses couleurs et s'envase,
+ * les laminaires reculent, les anémones se ferment.
+ */
+
+// u = mètres vers la droite de l'écran, v = vers le large, autour du centre
+// du massif ; s = demi-axes du bloc ; lift = hauteur de son centre au-dessus
+// de l'assise (sinon posé, enterré d'un quart) ; core = assise commune ;
+// size = facteur d'échelle de tout le gabarit.
+const MAIN = {
+  da: 0.2, r: 72, size: 1.3, life: true, scree: 14, pebbles: 34,
+  blocks: [
+    { u: -8, v: 0, s: [5.5, 5.2, 5], core: true },
+    { u: 7, v: 1, s: [5, 4.4, 5], core: true },
+    // la dalle posée sur les deux : dessous, la fenêtre
+    { u: -0.5, v: 0.5, s: [8, 1.6, 4.2], lift: 8.6, tilt: -0.07, core: true },
+    { u: 2, v: 9, s: [7, 6.6, 6.5], core: true },
+    { u: -15, v: -3, s: [3.4, 2.8, 3.2] },
+    { u: 14, v: -2, s: [3.8, 3, 3.5] },
+    { u: 3.5, v: -6.5, s: [2.6, 1.9, 2.4] },
+    { u: -19, v: 5, s: [4.5, 3.6, 4] },
+  ],
+}
+const SECOND = {
+  da: 0.7, r: 86, size: 1.25, life: true, scree: 8, pebbles: 14,
+  blocks: [
+    { u: 0, v: 0, s: [5, 4.6, 4.6] },
+    { u: 7, v: 3, s: [4, 5.6, 4.2] },
+    { u: -6.5, v: 2, s: [3.6, 2.6, 3.4] },
+    { u: 2, v: -5, s: [2.4, 1.8, 2.2] },
+  ],
+}
+// Au large : de simples masses, que le voile réduit à des silhouettes.
+const FAR = [{ da: -0.7, r: 112 }, { da: 0.02, r: 126 }, { da: 0.52, r: 134 }]
+const VARIANTS = [11, 23, 47, 89]
+// Dans la matière, un bloc compte comme substrat à partir de cette taille (m).
+const HOST_SIZE = 2.2
+
+export class RockReef {
+  constructor({ caustics = null } = {}) {
+    this.group = new THREE.Group()
+    this.footprints = []
+    this.shade = 1 // réglage debug : contraste dessus éclairé / flancs dans l'ombre
+    this.glow = 0.45
+    this._caustics = caustics
+    this._state = { biodiversity: 1, clarity: 1, sediment: 0, health: 1 }
+    this._life = null
+    this.rockUniforms = { uReefLife: { value: 1 }, uReefSilt: { value: 0 }, uReefShade: { value: 1 }, uReefBump: { value: 1.5 } }
+    this.plantUniforms = { uTime: { value: 0 }, uGrassSway: { value: 1 }, uGrassLight: { value: new THREE.Color() } }
+  }
+
+  /** Blocs d'un massif, du gabarit vers le monde. */
+  _layout(spec, viewAngle, rnd) {
+    const angle = viewAngle + spec.da
+    const cx = Math.cos(angle) * spec.r, cz = Math.sin(angle) * spec.r
+    const place = (u, v) => ({ x: cx - Math.sin(angle) * u + Math.cos(angle) * v, z: cz + Math.cos(angle) * u + Math.sin(angle) * v })
+    const k = spec.size ?? 1
+    const pieces = spec.blocks.map((b) => ({
+      ...b, ...place(b.u * k, b.v * k), s: b.s.map((axis) => axis * k), lift: b.lift && b.lift * k,
+    }))
+    for (let i = 0; i < (spec.scree ?? 0) + (spec.pebbles ?? 0); i++) {
+      const size = i < spec.scree ? 0.7 + rnd() * 1.1 : 0.22 + rnd() * 0.33
+      pieces.push({ ...place((-24 + rnd() * 46) * k, (-10 + rnd() * 13) * k), s: [size, size * 0.75, size * (0.8 + rnd() * 0.4)] })
+    }
+    // Assise commune du cœur : la plus basse, pour qu'aucun bloc ne flotte.
+    const core = pieces.filter((p) => p.core)
+    const base = core.length ? Math.min(...core.map((p) => floorHeight(p.x, p.z))) : 0
+    // le grand axe d'une dalle suit la largeur du massif
+    const alongU = Math.atan2(-Math.cos(angle), -Math.sin(angle))
+    const dummy = new THREE.Object3D()
+    return pieces.map((p) => {
+      const ground = p.core ? base : floorHeight(p.x, p.z)
+      dummy.position.set(p.x, FLOOR_Y + ground + (p.lift ?? p.s[1] * 0.72), p.z)
+      dummy.rotation.set((rnd() - 0.5) * 0.3, p.lift ? alongU : rnd() * Math.PI * 2, p.tilt ?? (rnd() - 0.5) * 0.3)
+      dummy.scale.set(p.s[0], p.s[1], p.s[2])
+      dummy.updateMatrix()
+      return {
+        matrix: dummy.matrix.clone(), inverse: dummy.matrix.clone().invert(),
+        quaternion: dummy.quaternion.clone(), scale: dummy.scale.clone(),
+        host: !!spec.life && Math.min(p.s[0], p.s[2]) >= HOST_SIZE, shade: spec.shade ?? 1,
+        // le bloc déborde de ses demi-axes (bosses jusqu'à ×1,44)
+        footprint: { x: p.x, z: p.z, radius: Math.max(p.s[0], p.s[2]) * 1.4 },
+      }
+    })
+  }
+
+  /** Plante le récif une fois le cap verrouillé (même repère que le kelp et les cages). */
+  alignToView(viewHeading) {
+    const viewAngle = Math.atan2(-Math.cos(viewHeading), -Math.sin(viewHeading))
+    const rnd = seededRandom(20261201)
+    this.group.clear() // un second appel replante, il n'empile pas
+    const far = FAR.map((spot) => ({
+      ...spot, shade: 0.9,
+      blocks: Array.from({ length: 6 }, () => ({
+        u: (rnd() - 0.5) * 44, v: (rnd() - 0.5) * 14, s: [6 + rnd() * 6, 5 + rnd() * 8, 6 + rnd() * 5],
+      })),
+    }))
+    const boulders = VARIANTS.map(createBoulder)
+    const blocks = [MAIN, SECOND, ...far].flatMap((spec) => this._layout(spec, viewAngle, rnd))
+    blocks.forEach((block, i) => { block.radiusAt = boulders[i % boulders.length].radiusAt })
+    this.footprints = blocks.filter((b) => b.footprint.radius > 2).map((b) => b.footprint)
+
+    const material = createReefMaterial(this.rockUniforms)
+    this._caustics?.patch(material)
+    boulders.forEach(({ geometry }, v) => {
+      const mine = blocks.filter((_, i) => i % boulders.length === v)
+      const mesh = new THREE.InstancedMesh(geometry, material, mine.length)
+      mine.forEach((block, i) => {
+        mesh.setMatrixAt(i, block.matrix)
+        mesh.setColorAt(i, new THREE.Color(block.shade, block.shade, block.shade))
+      })
+      mesh.frustumCulled = false
+      this.group.add(mesh)
+    })
+
+    const spots = populateReef(blocks, rnd, (x, z) => FLOOR_Y + floorHeight(x, z))
+    const plants = createSwayMaterial(this.plantUniforms, this._caustics)
+    // même pointe d'émissif que les oursins du sable (FixedLife) : sans elle le violet s'éteint
+    const urchinMaterial = new THREE.MeshLambertMaterial({
+      vertexColors: true, side: THREE.DoubleSide, emissive: 0x14040f, emissiveIntensity: 0.55,
+    })
+    this._caustics?.patch(urchinMaterial)
+    const grow = (geometry, mat, matrices) => {
+      const mesh = new THREE.InstancedMesh(geometry, mat, Math.max(1, matrices.length))
+      matrices.forEach((matrix, i) => mesh.setMatrixAt(i, matrix))
+      mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, matrices.length) * 3).fill(1), 3)
+      mesh.frustumCulled = false
+      mesh.count = matrices.length
+      this.group.add(mesh)
+      return { mesh, total: matrices.length }
+    }
+    this._life = {
+      laminaria: grow(buildLaminariaGeometry(31), plants, spots.laminaria),
+      fucus: grow(buildFucusGeometry(41), plants, spots.fucus),
+      anemones: grow(buildAnemoneGeometry(53), plants, spots.anemones),
+      urchins: grow(buildUrchinGeometry(17), urchinMaterial, spots.urchins),
+    }
+    this._apply()
+  }
+
+  applyEcosystem(state) {
+    const { biodiversity, clarity, sediment, health } = state
+    this._state = { biodiversity, clarity, sediment, health }
+    this._apply()
+  }
+
+  _apply() {
+    const { biodiversity, clarity, sediment, health } = this._state
+    this.rockUniforms.uReefLife.value = clamp(biodiversity * 1.15, 0, 1)
+    this.rockUniforms.uReefSilt.value = clamp(sediment * 1.4, 0, 1)
+    if (!this._life) return
+    // Même règle que la forêt de kelp : lumière ET vivant comptent.
+    const kelp = Math.pow(clamp(clarity * 1.2 - 0.1, 0, 1) * clamp(biodiversity * 1.3, 0, 1), 0.6)
+    const show = ({ mesh, total }, ratio, stress, tired) => {
+      mesh.count = Math.round(total * clamp(ratio, 0, 1))
+      const color = mesh.instanceColor.array
+      for (let i = 0; i < total; i++) {
+        color[i * 3] = lerp(1, tired[0], stress)
+        color[i * 3 + 1] = lerp(1, tired[1], stress)
+        color[i * 3 + 2] = lerp(1, tired[2], stress)
+      }
+      mesh.instanceColor.needsUpdate = true
+    }
+    show(this._life.laminaria, Math.max(0.1, kelp * 1.05), 1 - kelp, [0.62, 0.46, 0.3])
+    show(this._life.fucus, biodiversity * 1.45 + 0.08, clamp(sediment * 0.9 + (1 - biodiversity) * 0.5, 0, 1), [0.62, 0.48, 0.3])
+    show(this._life.anemones, health * 1.2, 1 - clamp(health * 1.2, 0, 1), [0.6, 0.5, 0.45])
+    show(this._life.urchins, Math.max(0.2, biodiversity * 1.3), 0, [1, 1, 1])
+  }
+
+  /** @param lightColor, ambientColor lumière filtrée par la colonne d'eau (Underwater) */
+  update(elapsed, lightColor, ambientColor) {
+    this.rockUniforms.uReefShade.value = this.shade
+    this.plantUniforms.uTime.value = elapsed
+    leafLight(this.plantUniforms.uGrassLight.value, lightColor, ambientColor, this.glow)
+  }
+
+  dispose() {
+    const materials = new Set()
+    this.group.traverse((object) => {
+      object.geometry?.dispose()
+      if (object.material) materials.add(object.material)
+      object.dispose?.()
+    })
+    for (const material of materials) material.dispose()
+  }
+}

@@ -3,6 +3,7 @@ import { fbm2D } from '../core/valueNoise.js'
 import { clamp, lerp } from '../core/math.js'
 import { FLOOR_Y, floorHeight } from './Underwater.js'
 import { leafLight } from './leafLight.js'
+import { createSwayMaterial } from './swayMaterial.js'
 
 /**
  * Herbier de zostère — d'après les photos fournies par Romain le 30/11/2026
@@ -101,6 +102,7 @@ export class Seagrass {
   constructor({ caustics = null, rocks = [] } = {}) {
     this.group = new THREE.Group()
     this._rocks = rocks
+    this._avoid = rocks
     this.uniforms = {
       uTime: { value: 0 },
       uGrassSway: { value: 1 }, // réglage debug ; 0 = herbier figé
@@ -112,39 +114,7 @@ export class Seagrass {
     this._placed = false
     this._tinted = -1
 
-    const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })
-    material.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, this.uniforms)
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', `#include <common>
-          uniform float uTime;
-          uniform float uGrassSway;
-          attribute float aH;
-          attribute float aSway;
-          varying float vGrassGlow;`)
-        .replace('#include <begin_vertex>', `#include <begin_vertex>
-          vec2 gRoot = instanceMatrix[3].xz;
-          // La houle de fond traverse l'herbier : la phase vient de la POSITION
-          // de la touffe, donc les voisines se couchent ensemble.
-          float gWave = sin(dot(gRoot, vec2(0.21, 0.13)) - uTime * 0.9) * 0.6
-                      + sin(dot(gRoot, vec2(-0.08, 0.17)) - uTime * 0.55 + 1.7) * 0.4;
-          float gFlutter = sin(uTime * 1.7 + aSway + gRoot.x * 0.9);
-          float gBend = aH * uGrassSway;
-          transformed.x += (gWave * 0.34 + gFlutter * 0.06) * gBend;
-          transformed.z += cos(uTime * 0.8 + aSway * 1.3 + gRoot.y * 0.7) * 0.1 * gBend;
-          // en se couchant, le brin descend : sans cela il s'allonge
-          transformed.y -= abs(gWave) * 0.1 * gBend;
-          vGrassGlow = aH;`)
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', `#include <common>
-          uniform vec3 uGrassLight;
-          varying float vGrassGlow;`)
-        .replace('#include <opaque_fragment>', `
-          // Contre-jour : la lumière traverse le brin, surtout vers la pointe.
-          outgoingLight += diffuseColor.rgb * uGrassLight * (0.25 + 0.75 * vGrassGlow);
-          #include <opaque_fragment>`)
-    }
-    caustics?.patch(material)
+    const material = createSwayMaterial(this.uniforms, caustics)
 
     this._pops = [23, 59, 113].map((seed) => {
       const mesh = new THREE.InstancedMesh(buildTuftGeometry(seed), material, TUFTS_PER_VARIANT)
@@ -169,7 +139,7 @@ export class Seagrass {
   }
 
   _onRock(x, z) {
-    return this._rocks.some((r) => Math.hypot(x - r.x, z - r.z) < r.radius + ROCK_MARGIN)
+    return this._avoid.some((r) => Math.hypot(x - r.x, z - r.z) < r.radius + ROCK_MARGIN)
   }
 
   _tint() {
@@ -189,7 +159,9 @@ export class Seagrass {
   }
 
   /** Plante l'herbier une fois le cap verrouillé (même repère que le kelp et les cages). */
-  alignToView(viewHeading) {
+  /** @param extraRocks emprises à éviter en plus (récif planté juste avant) */
+  alignToView(viewHeading, extraRocks = []) {
+    this._avoid = [...this._rocks, ...extraRocks]
     const viewAngle = Math.atan2(-Math.cos(viewHeading), -Math.sin(viewHeading))
     // tirage repris de zéro : un second appel redonne le même herbier
     const rnd = seededRandom(20261130)

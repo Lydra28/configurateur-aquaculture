@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { clamp, lerp } from '../core/math.js'
+import { clamp, lerp, seededRandom } from '../core/math.js'
 import { FLOOR_Y, floorHeight } from './Underwater.js'
 import { ROCK_RIDGES } from './Rocks.js'
 
@@ -20,14 +20,6 @@ import { ROCK_RIDGES } from './Rocks.js'
  * sur le fond, pas des héros. Module autonome : n'importe rien d'autre que
  * les constantes partagées (relief du fond, arêtes rocheuses).
  */
-
-function seededRandom(seed) {
-  let s = seed >>> 0
-  return () => {
-    s = (s * 1664525 + 1013904223) >>> 0
-    return s / 4294967296
-  }
-}
 
 /** Étoile à 5 bras : disque central + bras coniques aplatis, ~52 sommets. */
 function buildStarfishGeometry(seed) {
@@ -81,7 +73,7 @@ function buildStarfishGeometry(seed) {
 }
 
 /** Oursin : dôme icosaédrique pourpre + couronne de piquants triangulaires. */
-function buildUrchinGeometry(seed) {
+export function buildUrchinGeometry(seed) {
   const rnd = seededRandom(seed)
   const dome = new THREE.IcosahedronGeometry(0.2, 1)
   dome.scale(1, 0.8, 1)
@@ -253,7 +245,7 @@ export class FixedLife {
    * Étoiles/oursins/crabes sont statiques : on réécrit simplement leurs
    * matrices sur la bande de sable visible (36-58 m), répartis en largeur.
    */
-  alignToView(viewHeading, camera = null) {
+  alignToView(viewHeading, camera = null, avoid = []) {
     const dummy = new THREE.Object3D()
     const guaranteed = [12, 12, 8] // étoiles, oursins, crabes
 
@@ -301,8 +293,15 @@ export class FixedLife {
         // le tiers central (retour de Romain : zones latérales vides)
         const ndcX = ((i + 0.5) / n - 0.5) * 1.84 + (pop.seeds[i] - 0.5) * 0.14
         const ndcY = -0.82 + pop.seeds[(i + 7) % pop.baseCount] * 0.38
-        const hit = camera ? floorHit(ndcX, ndcY) : null
-        if (!hit) continue // pas de sol sur ce rayon : on laisse l'instance où elle est
+        // `avoid` = emprises du récif : un animal du sable ne se pose pas sous
+        // un bloc ; on décale la visée de côté, quatre essais au plus.
+        let hit = null
+        for (let attempt = 0; attempt < 4 && camera; attempt++) {
+          const candidate = floorHit(ndcX + attempt * 0.07 * (i % 2 ? 1 : -1), ndcY)
+          if (!candidate) break
+          if (!avoid.some((r) => Math.hypot(candidate.x - r.x, candidate.z - r.z) < r.radius)) { hit = candidate; break }
+        }
+        if (!hit) continue // pas de sol libre sur ce rayon : on laisse l'instance où elle est
         const { scale, rotY } = pop.scales[i]
         // La bande visible est LOIN (55-100 m) : les garantis prennent un
         // facteur d'échelle proportionné à la distance pour rester lisibles —

@@ -13,3 +13,12 @@ export function damp(current, target, lambda, dt) {
 }
 
 export const DEG = Math.PI / 180
+
+/** Générateur déterministe (LCG) : même décor à chaque chargement, mêmes captures. */
+export function seededRandom(seed) {
+  let s = seed >>> 0
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0
+    return s / 4294967296
+  }
+}

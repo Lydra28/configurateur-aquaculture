@@ -12,6 +12,7 @@ import { PBR_TRIAL, UnderwaterEnvironment, SurfaceTrial } from './render/PbrTria
 import { Rocks } from './scene/Rocks.js'
 import { Flora } from './scene/Flora.js'
 import { Seagrass } from './scene/Seagrass.js'
+import { RockReef } from './scene/RockReef.js'
 import { KelpForest } from './scene/KelpForest.js'
 import { Sardines, MACKEREL_PALETTE } from './scene/Sardines.js'
 import { Shark } from './scene/Shark.js'
@@ -88,6 +89,9 @@ underwater.group.add(flora.group)
 const seagrass = new Seagrass({ caustics: underwater.caustics, rocks: rocks.footprints })
 underwater.group.add(seagrass.group)
 flora.setZosteraVisible(false)
+// Massifs rocheux composés, couverts de vie, plantés par rapport au regard.
+const reef = new RockReef({ caustics: underwater.caustics })
+underwater.group.add(reef.group)
 
 // Forêt de kelp géant : colonnes du fond à la surface, plantées par rapport au regard.
 const kelp = new KelpForest()
@@ -200,6 +204,7 @@ function applyImpact(state) {
   rocks.applyEcosystem(state)
   flora.applyEcosystem(state)
   seagrass.applyEcosystem(state)
+  reef.applyEcosystem(state)
   kelp.applyEcosystem(state)
   sardines.applyEcosystem(state)
   mackerel.applyEcosystem(state)
@@ -255,7 +260,7 @@ store.subscribe((state) => {
   applyImpact(scenarioDirector.active ? mergeScenario(scenarioDirector._current) : state)
 })
 
-const panel = createDebugPanel(store, { grading, resolution, caustics: underwater.caustics, rockDetail: rocks.detail, floor: underwater.floorUniforms, sheen: underwater.sheen, kelp, farm, ocean, shafts, waterVolume, underwater, flora, seagrass,
+const panel = createDebugPanel(store, { grading, resolution, caustics: underwater.caustics, rockDetail: rocks.detail, floor: underwater.floorUniforms, sheen: underwater.sheen, kelp, farm, ocean, shafts, waterVolume, underwater, flora, seagrass, reef,
   life: { 'Banc de maquereaux': mackerel.mesh, Requin: shark.group, 'Méduses': jellyfish.group },
   schools: [sardines, mackerel],
 })
@@ -383,6 +388,7 @@ function frame() {
   pbrEnvironment?.update(scene, underwater, elapsed)
   flora.update(elapsed, underwater.lightColor, underwater.ambientColor)
   seagrass.update(elapsed, underwater.lightColor, underwater.ambientColor)
+  reef.update(elapsed, underwater.lightColor, underwater.ambientColor)
   kelp.update(elapsed, underwater.lightColor, underwater.ambientColor)
   sardines.update(dt, elapsed, shot.heading)
   mackerel.update(dt, elapsed, shot.heading)
@@ -431,9 +437,10 @@ requestAnimationFrame(() => {
   shot.settleSun(sky.sunDirection, SUN_FRAMING, store.derived.sunElevation)
   // Présence garantie : un contingent de vie fixe est replacé dans le champ,
   // maintenant que le cap est verrouillé.
-  fixedLife.alignToView(shot.heading, shot.below)
   kelp.alignToView(shot.heading)
-  seagrass.alignToView(shot.heading)
+  reef.alignToView(shot.heading)
+  fixedLife.alignToView(shot.heading, shot.below, reef.footprints) // la faune du sable évite les blocs
+  seagrass.alignToView(shot.heading, reef.footprints) // l'herbier contourne le récif
   farm.alignToView(shot.heading, shot.below, shot.above)
   frame()
   document.getElementById('loader')?.classList.add('done')
@@ -447,7 +454,7 @@ window.NEMO = {
   get state() { return store.derived },
   /** Accès direct aux objets de scène — réglage, tests, captures de référence. */
   three: {
-    scene, renderer, sky, ocean, underwater, waterVolume, rocks, flora, seagrass, kelp, sardines, mackerel, shark, jellyfish, fixedLife, demersals, farm, cagedFish, farmWaste, shafts, bubbles,
+    scene, renderer, sky, ocean, underwater, waterVolume, rocks, flora, seagrass, reef, kelp, sardines, mackerel, shark, jellyfish, fixedLife, demersals, farm, cagedFish, farmWaste, shafts, bubbles,
     shot, split, composer, grading, resolution,
     // Compat : « la caméra » par défaut est celle du monde submergé.
     get camera() { return shot.below },

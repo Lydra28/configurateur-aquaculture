@@ -7,7 +7,7 @@ import { WEEKS_PER_YEAR, DEFAULT_CONFIG, DEFAULT_TIMELINE } from '../state/ecosy
  * Se masque avec la touche H, et ne s'ouvre pas du tout si l'URL ne porte
  * pas `?debug` — la prod n'a pas à embarquer un panneau replié.
  */
-export function createDebugPanel(store, { onReset, grading, resolution, caustics, rockDetail, floor, sheen, kelp, life, farm, ocean, shafts, waterVolume, underwater, flora, seagrass, schools } = {}) {
+export function createDebugPanel(store, { onReset, grading, resolution, caustics, rockDetail, floor, sheen, kelp, life, farm, ocean, shafts, waterVolume, underwater, flora, seagrass, schools, reef } = {}) {
   if (!new URLSearchParams(location.search).has('debug')) return null
 
   const gui = new GUI({ title: 'NEMO — écosystème' })
@@ -143,6 +143,14 @@ export function createDebugPanel(store, { onReset, grading, resolution, caustics
     f.add(seagrass.uniforms.uGrassSway, 'value', 0, 2, 0.05).name("Mouvement de l'herbier")
     f.add(seagrass, 'glow', 0, 1.5, 0.05).name("Lueur de l'herbier")
     f.add(flora, 'glow', 0, 1.5, 0.05).name('Lueur laminaires et fucus')
+  }
+
+  // Récif : massifs rocheux composés ; décocher = le décor d'avant.
+  if (reef) {
+    const k = gui.addFolder('Récif').close()
+    k.add(reef.group, 'visible').name('Visible')
+    k.add(reef, 'shade', 0, 1, 0.05).name('Contraste dessus / flancs')
+    k.add(reef, 'glow', 0, 1.5, 0.05).name('Lueur des algues')
   }
 
   // Faune ajoutée : une case par famille, pour comparer avec le décor d'avant.
