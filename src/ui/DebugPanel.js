@@ -80,6 +80,7 @@ export function createDebugPanel(store, { onReset, grading, resolution, caustics
       .onChange(() => resolution.apply(resolution.pixelRatio))
     r.add({ rigid: true }, 'rigid').name('Dessus non étiré')
       .onChange((on) => { resolution.split.uniforms.uAboveRigid.value = on ? 1 : 0 })
+    r.add(resolution.split, 'glare', 0, 1, 0.05).name('Anti-éblouissement')
   }
 
   // Caustiques : le réseau lumineux de la houle sur le fond et ses objets —

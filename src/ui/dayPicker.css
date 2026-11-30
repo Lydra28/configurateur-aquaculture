@@ -1,0 +1,54 @@
+/* =====================================================================
+   Sélecteur du moment de la journée — haut droite.
+   Reprend les tokens et la surface du configurateur (configurator.css).
+   ===================================================================== */
+
+#day-picker {
+  position: fixed;
+  top: 24px;
+  right: 24px;
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  border-radius: var(--radius-2xl);
+  font-family: var(--font-base);
+  /* sous le configurateur : sur petit écran, le panneau plein cadre le couvre */
+  z-index: 19;
+  transition: top 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease, visibility 0.5s;
+}
+/* le panneau debug (lil-gui, 245 px) tient le coin : on se décale */
+#day-picker.beside-debug { right: 280px; }
+
+.day-option {
+  padding: 9px 16px;
+  border-radius: 18px;
+  border: 1px solid transparent;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+.day-option:hover { color: var(--text-primary); }
+.day-option.is-selected {
+  color: var(--text-primary);
+  background: var(--surface-raised);
+  border-color: var(--border-default);
+}
+.day-option:focus-visible { outline: 2px solid var(--border-strong); outline-offset: 2px; }
+
+/* écran G : la barre haute tient la ligne du haut, le sélecteur passe dessous */
+body.screen-result #day-picker { top: 86px; right: 12px; }
+body.screen-result #day-picker.beside-debug { right: 280px; }
+/* écran H-1 : plein cadre sous le voile */
+body.screen-cta #day-picker { opacity: 0; visibility: hidden; pointer-events: none; }
+
+@media (max-width: 900px) {
+  /* en haut, la barre puis le panneau d'impact prennent toute la largeur :
+     le sélecteur descend en bas, centré (écran F : le panneau plein cadre le couvre) */
+  #day-picker,
+  body.screen-result #day-picker { top: auto; bottom: 12px; right: auto; left: 50%; translate: -50% 0; }
+  .day-option { padding: 8px 12px; }
+}

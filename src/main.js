@@ -28,8 +28,10 @@ import { AdaptiveResolution } from './render/AdaptiveResolution.js'
 import { createEcosystemStore } from './state/ecosystem.js'
 import { ScenarioDirector, resolveScenario, PRESETS } from './state/scenario.js'
 import { composeImpact } from './state/impact.js'
+import { DayDirector } from './state/dayCycle.js'
 import { createDebugPanel } from './ui/DebugPanel.js'
 import { mountConfigurator } from './ui/configurator.js'
+import { mountDayPicker } from './ui/dayPicker.js'
 import { DEG, clamp, lerp } from './core/math.js'
 
 /* ------------------------------------------------------------------ */
@@ -171,6 +173,12 @@ const resolution = new AdaptiveResolution(renderer, composer, split)
 /* ------------------------------------------------------------------ */
 
 const store = createEcosystemStore()
+// Le décor est UN cadrage : quand l'heure change, le soleil garde l'azimut de
+// l'arrivée et seule sa hauteur bouge. Avant, la caméra tournait pour le
+// suivre — à l'écran il restait au même endroit, mais cages, kelp et faune
+// placés par rapport au regard sortaient du champ.
+const FRAMING_AZIMUTH = store.derived.sunAzimuth
+const day = new DayDirector(store)
 
 /**
  * Distribution des grandeurs d'IMPACT au décor — chemin unique, emprunté
@@ -228,10 +236,10 @@ function applyScenario(scenarioState) {
 }
 
 store.subscribe((state) => {
-  sky.setSun(state.sunElevation, state.sunAzimuth)
+  sky.setSun(state.sunElevation, FRAMING_AZIMUTH)
   sky.setTurbidity(state.atmosphereTurbidity)
   sunLight.position.copy(sky.sunDirection).multiplyScalar(500)
-  shot.setSunHeading(state.sunAzimuth)
+  shot.setSunHeading(FRAMING_AZIMUTH)
   // scénario actif : ses canaux d'impact priment sur ceux du store
   applyImpact(scenarioDirector.active ? mergeScenario(scenarioDirector._current) : state)
 })
@@ -352,6 +360,7 @@ function frame() {
   elapsed += dt
 
   panel?.tick(dt)
+  day.update(dt)
   shot.update(dt)
   shot.aimSun(sky.sunDirection, SUN_FRAMING, dt, store.derived.sunElevation)
 
@@ -380,7 +389,7 @@ function frame() {
   renderer.setRenderTarget(null)
 
   updateWaterProfile()
-  split.update(elapsed)
+  split.update(elapsed, store.derived.sunElevation)
   // La nuit, le monde immergé s'éteint avec le soleil : sans ça, l'ambiante
   // normalisée (qui porte la visibilité de jour) donne un fond éclairé à minuit.
   const sunUp = clamp((store.derived.sunElevation + 2) / 10, 0, 1)
@@ -447,6 +456,8 @@ window.NEMO = {
     resolve: resolveScenario,
     presets: PRESETS,
   },
+  /** Moment de la journée : day.go('matin' | 'journee' | 'soir' | 'nuit'). */
+  day,
   /** Convergence immédiate du cap et de la parallaxe (ancres, captures). */
   snap() { shot.settleSun(sky.sunDirection, SUN_FRAMING, store.derived.sunElevation) },
   sunScreenPosition() {
@@ -458,3 +469,4 @@ window.NEMO = {
 
 // ÉCRAN F : le panneau du configurateur, câblé sur NEMO.scenario.
 mountConfigurator()
+mountDayPicker(day, store)

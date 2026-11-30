@@ -72,10 +72,14 @@ export class StaticShot {
   setSunHeading(azimuthDeg) {
     const target = (azimuthDeg + 180) * Math.PI / 180
     // Le store émet à CHAQUE changement de config, azimut inchangé compris :
-    // ne réarmer l'asservissement que si le soleil a réellement bougé.
-    let delta = target - this._headingTarget
-    delta = Math.atan2(Math.sin(delta), Math.cos(delta))
-    if (Math.abs(delta) < 0.002) return
+    // ne réarmer l'asservissement que si le soleil a réellement bougé. On
+    // compare à l'azimut REÇU la dernière fois, pas au cap courant : aimSun a
+    // déplacé ce dernier, et la comparaison réarmait donc à chaque émission.
+    if (this._sunHeading !== undefined) {
+      const delta = target - this._sunHeading
+      if (Math.abs(Math.atan2(Math.sin(delta), Math.cos(delta))) < 0.002) return
+    }
+    this._sunHeading = target
     this._headingTarget = target
     this._aimSettled = false
   }

@@ -45,9 +45,23 @@ uniform float uProfile[PROFILE_N]; // profil de la houle en fraction d'écran,
 uniform vec3  uFoamColor; // crête d'écume — blanche saine, beige quand l'eau se charge
 uniform float uAboveMargin; // marge rendue SOUS la ligne moyenne par la caméra émergée
 uniform float uAboveRigid;  // 1 = monde émergé découpé par la houle ; 0 = étiré (ancien)
+uniform vec3  uGlare;       // x = force (0 = brut), y = genou, z = plage au-dessus du genou
 
 in vec2 vUv;
 out vec4 fragColor;
+
+// Anti-éblouissement du monde émergé. Autour du soleil, le ciel et son reflet
+// montent à 2–5 fois le blanc sur un quart de la bande : le tone mapping en
+// faisait une nappe blanche et le halo l'étalait. On replie la LUMINANCE
+// au-dessus du genou (la teinte or est gardée) ; un reste linéaire laisse au
+// disque solaire et aux éclats de l'eau de quoi rester les seuls points blancs.
+vec3 softenGlare(vec3 c) {
+  // borné à 0 : une luminance négative (artefact HDR) inverserait le rapport
+  float l = max(dot(c, vec3(0.2126, 0.7152, 0.0722)), 0.0);
+  float over = max(l - uGlare.y, 0.0);
+  float folded = min(l, uGlare.y) + over / (1.0 + over / uGlare.z) + over * 0.02;
+  return c * mix(1.0, folded / max(l, 1e-4), uGlare.x);
+}
 
 // Interpolation manuelle : robuste partout, aucun prérequis de filtrage float.
 float waveProfile(float x) {
@@ -80,7 +94,7 @@ void main() {
     float v0 = uAboveMargin / (band + uAboveMargin);
     float rigid = (vUv.y - uLine + uAboveMargin) / (band + uAboveMargin);
     float stretched = v0 + (1.0 - v0) * (vUv.y - line) / max(1.0 - line, 1e-3);
-    color = texture(tAbove, vec2(vUv.x, mix(stretched, rigid, uAboveRigid))).rgb;
+    color = softenGlare(texture(tAbove, vec2(vUv.x, mix(stretched, rigid, uAboveRigid))).rgb);
   } else {
     // Monde immergé : étiré jusqu'à la ligne, le haut des filets suit la houle.
     float vb = uvBelow.y / max(line, 1e-3);
@@ -111,6 +125,8 @@ export class WaterlineSplit {
     // Chaque cible à la hauteur de SA bande (voir setSize) ; false = ancien
     // comportement, deux cibles plein écran — A/B au panneau debug.
     this.fitBands = true
+    // Anti-éblouissement du monde émergé : 0 = image brute (A/B au panneau debug).
+    this.glare = 1
 
     // Anticrénelage : l'`antialias` du renderer ne lisse que le canvas, or
     // tout le décor est dessiné dans ces deux cibles — c'est donc ICI que les
@@ -137,6 +153,7 @@ export class WaterlineSplit {
       uFoamColor: { value: new THREE.Color(0.94, 0.97, 1.0) },
       uAboveMargin: { value: PROFILE_LIMIT },
       uAboveRigid: { value: 1 },
+      uGlare: { value: new THREE.Vector3(1, 0.5, 0.7) },
     }
 
     // Scène minimale que l'EffectComposer rend en première passe.
@@ -185,8 +202,12 @@ export class WaterlineSplit {
     }
   }
 
-  update(elapsed) {
+  update(elapsed, sunElevation = 0) {
     this.uniforms.uTime.value = elapsed
+    // Plein tant que le soleil est bas ou près du cadre (jusqu'à ~24°) ;
+    // relâché en plein jour, où l'horizon doit rester clair et l'eau scintiller.
+    const highSun = Math.min(1, Math.max(0, (sunElevation - 24) / 10))
+    this.uniforms.uGlare.value.x = this.glare * (1 - 0.4 * highSun)
     // Plus de respiration artificielle : la ligne vit par le profil de houle
     // réel que main.js écrit chaque frame dans uProfile.
   }

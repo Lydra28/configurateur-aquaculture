@@ -1009,3 +1009,52 @@ en code, d'après quatre photos de cages fournies par Romain.
   discrètes ; de nuit et quand l'heure change, les cages sortent du cadre
   (défaut antérieur : placées une fois, la caméra suit le soleil) ; accord
   du groupe à obtenir (ajout au décor validé).
+
+## 30/11/2026 — anti-éblouissement, moments de la journée, cadrage fixe (Claude, demande de Romain)
+
+Retour de Romain : « la luminosité est ultra forte et fait mal aux yeux », et
+demande d'un petit panneau en haut à droite pour choisir l'heure.
+
+- **Anti-éblouissement** (`render/WaterlineSplit.js`, `softenGlare`, uniform
+  `uGlare`) : autour du soleil, le monde émergé monte à 2–5 fois le blanc sur
+  un quart de sa bande (mesuré : 22 % des pixels au-dessus de 1, 8,7 %
+  au-dessus de 2) ; ACES en faisait une nappe blanche que le halo étalait. La
+  luminance est repliée au-dessus d'un genou (0,5, plage 0,7), teinte gardée,
+  avant le halo et le tone mapping. Plein jusqu'à 24° de soleil, relâché à
+  60 % à partir de 34° (à midi, plein, l'horizon virait au pêche et l'eau ne
+  scintillait plus). `split.glare = 0` = l'image d'avant ; panneau debug
+  « Rendu » → « Anti-éblouissement ».
+- **Cadrage fixe** (`main.js`, `FRAMING_AZIMUTH`) : le soleil garde l'azimut
+  de l'arrivée, seule sa hauteur suit l'heure. Avant, la caméra tournait
+  pour le suivre et les objets placés par rapport au regard (cages, kelp,
+  faune garantie) sortaient du champ. À l'écran le soleil était déjà toujours
+  au même endroit : rien ne change à l'heure d'arrivée.
+- **Corrigé au passage** (`camera/StaticShot.js`, `setSunHeading`) : le cap
+  était comparé à la cible déjà déplacée par l'asservissement ; chaque
+  émission du store (curseur du panneau debug) le réarmait, il oscillait et
+  se verrouillait de travers (soleil à 0,79 au lieu de 0,45, troisième cage
+  hors champ).
+- **Moments de la journée** (`state/dayCycle.js`, `ui/dayPicker.js` + `.css`) :
+  sélecteur Matin · Journée · Soir · Nuit en haut à droite (sous la barre à
+  l'écran résultat, en bas sur mobile, masqué sous le voile de conclusion).
+  « Soir » = le décor d'arrivée. Le passage glisse en 1,8 s par le plus court
+  chemin du cadran (immédiat si l'utilisateur demande moins de mouvement).
+  Groupe radio au clavier (flèches). API : `NEMO.day.go('nuit')`.
+- Mesuré (Chrome headless, 1920×1080, part du tiers haut au-dessus de 240) :
+  soir 24,8 → 8,4 % ; matin (soleil à 19,5°) 27,4 → 6,6 % ; midi 16,5 →
+  8,8 % ; cages et soleil au même endroit de l'écran aux quatre moments.
+- Relecture indépendante : rien de bloquant ; corrigés : luminance négative
+  dans `softenGlare`, premier appel de `setSunHeading` qui ne passait que par
+  un NaN, heure réglée au panneau debug écrasée pendant un trajet,
+  `prefers-reduced-motion` lu une seule fois. Non mesuré : le coût des 1,8 s
+  de trajet (le store réémet à chaque image).
+- Vérifié : 42/42 tests (7 nouveaux, `tests/dayCycle.test.js`), build OK,
+  clic et clavier dans le navigateur, aucun chevauchement avec les panneaux
+  (écrans F et G, avec `?debug`, mobile 390 px), aucune erreur console.
+- Limites : valeurs du genou et heures des moments réglées à l'œil sur
+  captures ; matin et soir sont symétriques dans le modèle, le matin est donc
+  pris plus tard (soleil sorti du cadre) pour se distinguer ; de nuit les
+  cages se lisent surtout par leurs feux ; le choix ne tient pas au
+  rechargement ; sur mobile le sélecteur n'est accessible qu'à l'écran
+  résultat (le configurateur couvre l'écran) ; accord du groupe à obtenir
+  (l'arrivée est moins brûlée qu'avant, ajout d'interface).
