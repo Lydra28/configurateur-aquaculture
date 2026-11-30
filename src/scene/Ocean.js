@@ -80,7 +80,8 @@ export class Ocean {
       uFogDensity: { value: 0.012 },
 
       // détail de surface (30/11/2026) : 0 = coupé, image d'avant
-      uRipple: { value: 1 },
+      // 2 à la demande de Romain (eau plus fine, plus proche de sa vidéo de référence)
+      uRipple: { value: 2 },
       uReflect: { value: 1 },
       uCage: { value: [0, 1, 2].map(() => new THREE.Vector4()) },
       uLampPos: { value: [0, 1, 2].map(() => new THREE.Vector3()) },

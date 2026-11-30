@@ -1051,6 +1051,14 @@ demande d'un petit panneau en haut à droite pour choisir l'heure.
 - Vérifié : 42/42 tests (7 nouveaux, `tests/dayCycle.test.js`), build OK,
   clic et clavier dans le navigateur, aucun chevauchement avec les panneaux
   (écrans F et G, avec `?debug`, mobile 390 px), aucune erreur console.
+- **Retours de Romain le même jour** : rais de lumière sous l'eau « trop
+  présents » → `LightShafts.gain` 0,35 (1 = avant ; calés sur le soir, ils
+  doublaient dès que le soleil monte : matin, journée) ; curseur debug
+  « Caustiques » → « Rais de lumière ». Rides fines 1 → 2 (`uRipple`), plus
+  proche de sa vidéo de référence. Mesuré au même instant (boucle figée) :
+  pixels d'eau changeant de plus de 12 niveaux en 1/60 s, 6,7 → 9,3 % à midi
+  (4,9 % sans rides) ; détail fin +13 %. Le scintillement reste à juger en
+  mouvement. Non relu par le relecteur (deux constantes et un curseur).
 - Limites : valeurs du genou et heures des moments réglées à l'œil sur
   captures ; matin et soir sont symétriques dans le modèle, le matin est donc
   pris plus tard (soleil sorti du cadre) pour se distinguer ; de nuit les

@@ -244,7 +244,7 @@ store.subscribe((state) => {
   applyImpact(scenarioDirector.active ? mergeScenario(scenarioDirector._current) : state)
 })
 
-const panel = createDebugPanel(store, { grading, resolution, caustics: underwater.caustics, rockDetail: rocks.detail, floor: underwater.floorUniforms, sheen: underwater.sheen, kelp, farm, ocean,
+const panel = createDebugPanel(store, { grading, resolution, caustics: underwater.caustics, rockDetail: rocks.detail, floor: underwater.floorUniforms, sheen: underwater.sheen, kelp, farm, ocean, shafts,
   life: { 'Banc de maquereaux': mackerel.mesh, Requin: shark.group, 'Méduses': jellyfish.mesh },
 })
 

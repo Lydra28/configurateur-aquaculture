@@ -108,6 +108,10 @@ export class LightShafts {
     this.mesh.renderOrder = 4
     this.mesh.visible = false
 
+    // Présence des rais, réglable au panneau debug : 0 = aucun rai, 1 = le
+    // réglage d'origine. Calé sur le soir, il donnait des faisceaux trop
+    // marqués dès que le soleil est plus haut (matin, journée).
+    this.gain = 0.35
     this._clarity = 1
     this._sunElevation = 10
     this._refracted = new THREE.Vector3(0, -1, 0)
@@ -182,7 +186,7 @@ export class LightShafts {
     // Bande utile : rien collé à la surface (l'écume s'en charge), rien près
     // du fond (les caustiques prennent le relais).
     const band = clamp((depth - 2) / 7, 0, 1) * (1 - clamp((depth - 34) / 20, 0, 1))
-    const intensity = 0.30 * band * Math.pow(this._clarity, 1.6) * sunUp
+    const intensity = 0.30 * band * Math.pow(this._clarity, 1.6) * sunUp * this.gain
 
     this.mesh.visible = intensity > 0.004
     if (!this.mesh.visible) return

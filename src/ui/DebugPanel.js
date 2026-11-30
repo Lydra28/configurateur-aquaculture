@@ -7,7 +7,7 @@ import { WEEKS_PER_YEAR, DEFAULT_CONFIG, DEFAULT_TIMELINE } from '../state/ecosy
  * Se masque avec la touche H, et ne s'ouvre pas du tout si l'URL ne porte
  * pas `?debug` — la prod n'a pas à embarquer un panneau replié.
  */
-export function createDebugPanel(store, { onReset, grading, resolution, caustics, rockDetail, floor, sheen, kelp, life, farm, ocean } = {}) {
+export function createDebugPanel(store, { onReset, grading, resolution, caustics, rockDetail, floor, sheen, kelp, life, farm, ocean, shafts } = {}) {
   if (!new URLSearchParams(location.search).has('debug')) return null
 
   const gui = new GUI({ title: 'NEMO — écosystème' })
@@ -90,6 +90,7 @@ export function createDebugPanel(store, { onReset, grading, resolution, caustics
     c.add(caustics, 'gain', 0, 4, 0.05).name('Intensité')
     c.add(caustics, 'onObjects', 0, 1.5, 0.05).name('Sur les objets')
     c.add(caustics.uniforms.uCausticScale, 'value', 0.04, 0.5, 0.005).name('Échelle')
+    if (shafts) c.add(shafts, 'gain', 0, 1.5, 0.05).name('Rais de lumière')
   }
 
   // Roches : détail de matière greffé (grain, strates, assise, relief) —
