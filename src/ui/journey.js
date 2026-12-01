@@ -1,5 +1,6 @@
 import './journey.css'
 import { STEPS, INTRO_STEPS, nextStep, isIntro } from '../state/journey.js'
+import { mountGuide } from './guide.js'
 
 /**
  * Parcours d'expérience : écrans d'introduction A → E (wireframes de
@@ -59,6 +60,7 @@ export function mountJourney() {
   document.body.appendChild(root)
 
   let current = null
+  let guide = null
 
   function setInert(inert) {
     for (const id of CONFIGURATOR_PARTS) document.getElementById(id)?.toggleAttribute('inert', inert)
@@ -78,13 +80,29 @@ export function mountJourney() {
       screen.setAttribute('aria-hidden', String(!active))
       screen.toggleAttribute('inert', !active)
     })
-    // le focus suit l'écran : au clavier, Entrée fait avancer
-    root.querySelector(`.jr-screen[data-step="${step}"] .jr-button`)?.focus({ preventScroll: true })
+    // le focus suit l'écran : au clavier, Entrée fait avancer ; en F il
+    // passe à la question en cours du configurateur guidé
+    if (step === 'choix') guide?.goTo(guide.index)
+    else root.querySelector(`.jr-screen[data-step="${step}"] .jr-button`)?.focus({ preventScroll: true })
     root.dispatchEvent(new CustomEvent('journey:step', { detail: { step }, bubbles: true }))
   }
 
   root.addEventListener('click', (event) => {
     if (event.target.closest('[data-action="next"]')) go(nextStep(current))
+  })
+
+  // F → G : fin du guidage ; le reste de la machine d'écrans (G ↔ H, retour
+  // au configurateur) est celle de configurator.js, qu'on suit ici
+  guide = mountGuide({
+    onFinish: () => {
+      window.NEMO.setScreen('result')
+      go('resultat')
+    },
+  })
+  const FOLLOW = { 'back-config': 'choix', conclude: 'conclusion' }
+  document.getElementById('gbar')?.addEventListener('click', (event) => {
+    const step = FOLLOW[event.target.closest('[data-action]')?.dataset.action]
+    if (step) go(step)
   })
 
   go(STEPS[0])

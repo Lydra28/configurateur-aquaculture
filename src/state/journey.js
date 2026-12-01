@@ -39,3 +39,32 @@ export function previousStep(step) {
 export function isIntro(step) {
   return INTRO_STEPS.includes(step)
 }
+
+/* ---- configurateur guidé (étape F) ----------------------------------
+   Une rubrique à la fois (décision Romain). Étape 0 : partir d'une ferme
+   réelle, facultatif. Étapes 1 à 5 : les cinq variables du barème, dans
+   l'ordre de SECTIONS (configurator.js). */
+
+export const DECISIONS = ['echelle', 'rejets', 'alimentation', 'sante', 'energie']
+export const GUIDE_LAST = DECISIONS.length
+
+/** Clé de la rubrique affichée à l'étape `index` (0 = ferme réelle). */
+export function guideKey(index) {
+  return index === 0 ? 'depart' : DECISIONS[index - 1]
+}
+
+/** Décisions déjà prises — l'espèce d'un préréglage ne compte pas. */
+export function countDecisions(choices = {}) {
+  return DECISIONS.filter((key) => choices[key]).length
+}
+
+/** On avance quand la rubrique a sa réponse ; l'étape 0 est facultative. */
+export function canAdvance(index, choices = {}) {
+  if (index === 0) return true
+  return Boolean(choices[DECISIONS[index - 1]])
+}
+
+/** Libellé de progression : « 2/5 » ; rien avant la première décision. */
+export function progressLabel(index) {
+  return index === 0 ? '' : `${index}/${GUIDE_LAST}`
+}

@@ -1,0 +1,81 @@
+/* =====================================================================
+   CONFIGURATEUR GUIDÉ — une rubrique à la fois (étape F du parcours)
+   ===================================================================== */
+
+/* le panneau épouse sa rubrique au lieu d'occuper toute la hauteur */
+body.guide-on #cfg-panel {
+  bottom: auto;
+  max-height: calc(100vh - 48px);
+}
+body.guide-on #cfg-panel > .cfg-separator,
+body.guide-on #cfg-panel > .cfg-actions,
+body.guide-on #cfg-panel > section:not(.is-guide-active) { display: none; }
+/* le titre général n'accompagne que l'étape 0 */
+body.guide-on #cfg-panel:not([data-guide-step='0']) > :is(.cfg-title, .cfg-subtitle) { display: none; }
+body.guide-on #cfg-panel > section.is-guide-active { animation: guide-in 0.5s ease both; }
+body.guide-on .cfg-question:focus { outline: none; }
+
+@keyframes guide-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+.cfg-guide-help {
+  margin: -12px 0 24px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-secondary);
+}
+
+/* ---- progression ---------------------------------------------------- */
+.guide-progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.guide-progress-bar { display: flex; gap: 4px; }
+.guide-progress-bar span {
+  width: 28px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.15);
+  transition: background 0.3s ease;
+}
+.guide-progress-bar span.is-done { background: rgba(255, 255, 255, 0.85); }
+
+/* ---- navigation ------------------------------------------------------ */
+.guide-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-top: 32px;
+}
+.guide-nav .cfg-button { flex: 1; white-space: nowrap; }
+/* la consigne passe sous les boutons : entre eux, elle les écrasait */
+.guide-nav .guide-hint { order: 1; flex-basis: 100%; text-align: right; }
+.guide-nav [hidden] { display: none; }
+.guide-nav .cfg-button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.guide-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-tertiary);
+}
+
+/* ---- compteur de décisions dans le panneau impact ------------------- */
+.guide-count {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-tertiary);
+}
+.guide-count:empty { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  body.guide-on #cfg-panel > section.is-guide-active { animation: none; }
+}

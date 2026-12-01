@@ -136,9 +136,10 @@ export function mountConfigurator() {
     <h1 class="cfg-title">Composez votre exploitation</h1>
     <p class="cfg-subtitle">Chaque choix laisse une trace sous la surface. Composez la ferme, puis descendez voir ce qu'elle produit.</p>
     <hr class="cfg-separator">
-    <section>
+    <section data-guide="depart">
       <span class="cfg-pill">${ICONS.profils}Profils existants</span>
-      <h2 class="cfg-question">Ou partez d'une ferme réelle</h2>
+      <h2 class="cfg-question">Partir d'une ferme réelle ?</h2>
+      <p class="cfg-guide-help">Facultatif. Ses cinq choix seront remplis d'avance : vous pourrez les garder ou les changer.</p>
       <div class="cfg-profiles">
         ${PROFILE_CARDS.map((card) => `
           <button type="button" class="cfg-card" data-preset="${card.key}">

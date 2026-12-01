@@ -1412,3 +1412,21 @@ Retour de Romain : le côté droit est « négligé, vide, avec des items étir�
   tablette » sous 700 px de large ou 480 px de haut.
 - Accroche dans `src/main.js` : un import et `mountJourney()`.
 - Textes : brouillons de l'agent, à valider par Romain.
+
+## 01/12/2026 — parcours d'expérience, lot 2 : configurateur guidé (Claude, branche `parcours-experience`)
+
+- `src/ui/guide.js` + `guide.css` : une rubrique à la fois (décision
+  Romain), niveau « Décision 2/5 » et barre de 5 crans ; étape 0
+  facultative « Partir d'une ferme réelle ? » (bouton « Choisir moi-même » ou
+  « Continuer avec cette ferme ») ; Précédent / Suivant, Suivant bloqué
+  tant que la rubrique n'a pas de réponse (consigne sous les boutons) ;
+  « Voir le résultat » mène à G. Le panneau épouse sa rubrique.
+- Panneau impact : « 2 choix sur 5 » sous son titre, car le score ne compte
+  que les choix faits.
+- `src/state/journey.js` : `DECISIONS`, `canAdvance`, `countDecisions`,
+  `progressLabel`, testés (les décisions = les clés de `COMPONENTS`).
+- `configurator.js` : rubrique des fermes réelles repérée
+  (`data-guide="depart"`), question « Partir d'une ferme réelle ? » et aide.
+  Boutons « Réinitialiser » et « Consulter le score final » masqués en mode
+  guidé (re-clic sur une ferme réelle = remise à zéro, inchangé).
+- Le parcours suit les boutons ← et « Conclure » de la barre de G.
