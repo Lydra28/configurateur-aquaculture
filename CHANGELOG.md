@@ -1456,3 +1456,4 @@ Retour de Romain : le côté droit est « négligé, vide, avec des items étir�
 - Guide F : le bouton suivant bloqué passe en `aria-disabled` (reste atteignable au clavier) ; l'indice est un `role="status"`.
 - `screenOf()` (étape → écran F/G/H) rejoint `state/journey.js`, testé ; `previousStep` inutilisé retiré.
 - `mountJourney`, `mountGuide`, `mountRecap` découpés sous 40 lignes par fonction.
+- G n'affiche plus que le panneau d'impact (décision Romain) : le récap n'est plus monté.
