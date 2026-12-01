@@ -1304,3 +1304,42 @@ une dalle) « fait un peu trop ». Retiré de `scene/RockReef.js`, avec ce qui n
 servait qu'à lui (dalle, assise commune). Restent le massif de droite et les
 trois silhouettes au large ; les laminaires et fucus refaits ne changent pas.
 Vérifié : 46/46 tests, build OK, capture avant / après.
+
+## 01/12/2026 — mouvement du kelp et des algues : une houle partagée (Claude, demande de Romain)
+
+Demande : revoir le mouvement du kelp. Quatre extraits vidéo fournis par
+Romain, rangés dans `assets/references/` : deux vues d'un jeu (forêt de kelp,
+vue large et contre-plongée), un plan réel de lames de kelp géant, un plan
+réel de laminaires dans la houle.
+
+- Mesuré sur les vidéos (décalage horizontal image par image, 10 images/s) :
+  kelp géant réel 0,4 à 0,7 % de la largeur de l'image, aller-retour en 6 à
+  12 s ; jeu 0,3 % ; laminaires réelles 3,4 à 3,7 %, environ 7 s. Dans tous
+  les cas, tout penche du même côté et bouge ensemble.
+- Mesuré sur NEMO avant, même méthode : kelp 2,1 à 4 % de la largeur, sans
+  rythme net (20 s et plus) — chaque colonne avait sa phase et sa direction,
+  avec jusqu'à 4 m de débattement.
+- **`scene/swayMaterial.js`** : une seule houle (`SURGE_GLSL` : onde lente qui
+  avance dans le sens du courant, lue par chaque plante à sa position) et un
+  seul courant (`uCurrent`, fixé une fois le cap verrouillé). Les
+  déplacements sont calculés dans le monde puis ramenés dans le repère de
+  l'instance : avant, une plante tournée partait dans son propre sens.
+- **`scene/KelpForest.js`** : colonnes penchées par le courant (3,2 m au
+  sommet), balancées ensemble (1,1 m), l'onde remonte le stipe avec retard ;
+  les lames traînent sous le courant et frémissent à peine.
+- **`Flora`, `Seagrass`, `RockReef`** : même matériau, même houle. La greffe
+  propre à `Flora` disparaît.
+- Mesuré après : kelp 0,5 % (bas) à 1,3 % (haut) de la largeur, période
+  6,7 s. Coût : 7,4 à 8,1 ms avec ou sans le changement, au même moment.
+- Relecture indépendante : rien de bloquant. Corrigés : division 0 / 0 pour
+  une instance d'échelle nulle (touffe d'herbier non plantée) ; amplitude
+  de l'herbier calée sur sa largeur comme avant (elle doublait au bord du
+  cadre) ; `viewAngleOf` dans `core/math.js` au lieu de la formule recopiée
+  (plantes seulement : poissons et méduses gardent la leur).
+- Panneau debug « Forêt de kelp » : « Inclinaison (courant) » (0 = plus de
+  pente permanente), « Mouvement » (0 = figé).
+- Vérifié : 46/46 tests, build OK, séquences de 20 s avant / après, capture
+  d'ensemble. Limites : la mesure automatique ne capte pas le mouvement des
+  petites algues du sable (zone trop clairsemée) — vu à l'œil sur deux
+  images, pas chiffré ; amplitudes du kelp choisies au-dessus du réel (qui
+  serait presque immobile à cette distance) ; à juger en mouvement par Romain.

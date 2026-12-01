@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { clamp, lerp, seededRandom } from '../core/math.js'
+import { clamp, lerp, seededRandom, viewAngleOf } from '../core/math.js'
 import { FLOOR_Y, floorHeight } from './Underwater.js'
 import { createBoulder, createReefMaterial } from './reefRock.js'
 import { buildLaminariaGeometry, buildFucusGeometry, buildAnemoneGeometry } from './algae.js'
@@ -45,7 +45,7 @@ const VARIANTS = [11, 23, 47, 89]
 const HOST_SIZE = 2.2
 
 export class RockReef {
-  constructor({ caustics = null } = {}) {
+  constructor({ caustics = null, current = { value: new THREE.Vector2(1, 0) } } = {}) {
     this.group = new THREE.Group()
     this.footprints = []
     this.shade = 1 // réglage debug : contraste dessus éclairé / flancs dans l'ombre
@@ -54,7 +54,10 @@ export class RockReef {
     this._state = { biodiversity: 1, clarity: 1, sediment: 0, health: 1 }
     this._life = null
     this.rockUniforms = { uReefLife: { value: 1 }, uReefSilt: { value: 0 }, uReefShade: { value: 1 }, uReefBump: { value: 1.5 } }
-    this.plantUniforms = { uTime: { value: 0 }, uGrassSway: { value: 1 }, uGrassLight: { value: new THREE.Color() } }
+    this.plantUniforms = {
+      uTime: { value: 0 }, uCurrent: current, uGrassSway: { value: 1 }, uGrassLean: { value: 0.12 },
+      uGrassLight: { value: new THREE.Color() },
+    }
   }
 
   /** Blocs d'un massif, du gabarit vers le monde. */
@@ -87,7 +90,7 @@ export class RockReef {
 
   /** Plante le récif une fois le cap verrouillé (même repère que le kelp et les cages). */
   alignToView(viewHeading) {
-    const viewAngle = Math.atan2(-Math.cos(viewHeading), -Math.sin(viewHeading))
+    const viewAngle = viewAngleOf(viewHeading)
     const rnd = seededRandom(20261201)
     this.group.clear() // un second appel replante, il n'empile pas
     const far = FAR.map((spot) => ({

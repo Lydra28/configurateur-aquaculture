@@ -11,6 +11,7 @@ import { WaterVolume } from './scene/WaterVolume.js'
 import { PBR_TRIAL, UnderwaterEnvironment, SurfaceTrial } from './render/PbrTrial.js'
 import { Rocks } from './scene/Rocks.js'
 import { Flora } from './scene/Flora.js'
+import { setCurrentFromView } from './scene/swayMaterial.js'
 import { Seagrass } from './scene/Seagrass.js'
 import { RockReef } from './scene/RockReef.js'
 import { KelpForest } from './scene/KelpForest.js'
@@ -83,18 +84,21 @@ const pbrEnvironment = PBR_TRIAL ? new UnderwaterEnvironment(renderer) : null
 const rocks = new Rocks({ caustics: underwater.caustics })
 underwater.group.add(rocks.group) // hérite du masquage par passe
 
-const flora = new Flora({ caustics: underwater.caustics })
+// Le courant de fond : un seul sens pour tout ce qui est planté, fixé une fois le cap verrouillé.
+// (valeur provisoire jusqu'à la première image : le cap n'est connu qu'au démarrage de la boucle)
+const current = { value: new THREE.Vector2(1, 0) }
+const flora = new Flora({ caustics: underwater.caustics, current })
 underwater.group.add(flora.group)
 // Herbier dense, planté par rapport au regard : il remplace les touffes de zostère de Flora.
-const seagrass = new Seagrass({ caustics: underwater.caustics, rocks: rocks.footprints })
+const seagrass = new Seagrass({ caustics: underwater.caustics, rocks: rocks.footprints, current })
 underwater.group.add(seagrass.group)
 flora.setZosteraVisible(false)
 // Massifs rocheux composés, couverts de vie, plantés par rapport au regard.
-const reef = new RockReef({ caustics: underwater.caustics })
+const reef = new RockReef({ caustics: underwater.caustics, current })
 underwater.group.add(reef.group)
 
 // Forêt de kelp géant : colonnes du fond à la surface, plantées par rapport au regard.
-const kelp = new KelpForest()
+const kelp = new KelpForest({ current })
 underwater.group.add(kelp.group)
 
 const sardines = new Sardines({ count: 520, sheen: underwater.sheen })
@@ -437,6 +441,7 @@ requestAnimationFrame(() => {
   shot.settleSun(sky.sunDirection, SUN_FRAMING, store.derived.sunElevation)
   // Présence garantie : un contingent de vie fixe est replacé dans le champ,
   // maintenant que le cap est verrouillé.
+  setCurrentFromView(current.value, shot.heading)
   kelp.alignToView(shot.heading)
   reef.alignToView(shot.heading)
   fixedLife.alignToView(shot.heading, shot.below, reef.footprints) // la faune du sable évite les blocs

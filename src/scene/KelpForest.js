@@ -1,6 +1,7 @@
 import * as THREE from 'three'
-import { clamp, lerp } from '../core/math.js'
+import { clamp, lerp, viewAngleOf } from '../core/math.js'
 import { FLOOR_Y, floorHeight } from './Underwater.js'
+import { SURGE_GLSL } from './swayMaterial.js'
 
 /**
  * Forêt de kelp géant (références fournies par Romain le 25/11/2026 : forêts
@@ -11,9 +12,13 @@ import { FLOOR_Y, floorHeight } from './Underwater.js'
  * lames attachées en spirale tout du long (rubans vrillés, plus longs et
  * plus denses vers le haut), un panache sommital. Trois variantes, instanciées.
  *
- * Mouvement (vertex shader, aucun coût CPU) : la colonne entière penche et
- * ondule avec la houle — l'onde remonte le stipe, l'amplitude croît avec la
- * hauteur — et chaque lame flotte au bout de son attache, à sa propre phase.
+ * Mouvement (vertex shader, aucun coût CPU), refait le 01/12/2026 d'après
+ * quatre vidéos fournies par Romain : toutes les colonnes PENCHENT du même
+ * côté, celui du courant, et se balancent ensemble, lentement et peu — la
+ * houle partagée de `swayMaterial.js`, qui remonte le stipe avec un léger
+ * retard. Les lames traînent sous le courant, suivent la houle en retard et
+ * frémissent à peine. (Avant : chaque colonne avait sa phase et sa direction,
+ * avec jusqu'à 4 m de débattement — la forêt s'agitait en désordre.)
  *
  * Cadrage : les colonnes sont plantées PAR RAPPORT AU REGARD (comme les
  * poissons garantis), surtout dans la moitié gauche et au lointain — la
@@ -156,11 +161,14 @@ function buildKelpGeometry(seed) {
 }
 
 export class KelpForest {
-  constructor() {
+  /** @param current uniform partagé `{ value: Vector2 }` : sens du courant dans le monde */
+  constructor({ current = { value: new THREE.Vector2(1, 0) } } = {}) {
     this.group = new THREE.Group()
     this.uniforms = {
       uTime: { value: 0 },
+      uCurrent: current,
       uKelpSway: { value: 1 }, // réglage debug ; 0 = colonnes figées
+      uKelpLean: { value: 1 }, // réglage debug ; 0 = plus de pente permanente (la houle pousse encore)
       uKelpLight: { value: new THREE.Color() },
     }
     this.glow = 0.55 // réglage debug : lueur des lames en rétro-éclairage
@@ -175,21 +183,31 @@ export class KelpForest {
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', `#include <common>
           uniform float uTime;
+          uniform vec2 uCurrent;
           uniform float uKelpSway;
+          uniform float uKelpLean;
           attribute vec3 aKelp; // (hauteur 0-1, abscisse sur la lame 0-1, phase)
-          varying float vKelpGlow;`)
+          varying float vKelpGlow;
+          ${SURGE_GLSL}`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
-          float kSeed = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898, 78.233))) * 43758.5453) * 6.2832;
-          float kBend = aKelp.x * aKelp.x * uKelpSway;
-          // Houle : la colonne penche, et une onde lente remonte le stipe.
-          transformed.x += (sin(uTime * 0.42 + kSeed + aKelp.x * 3.2) * 2.2
-                          + sin(uTime * 0.19 + kSeed * 1.7) * 1.6) * kBend;
-          transformed.z += (cos(uTime * 0.35 + kSeed * 1.3 + aKelp.x * 2.6) * 1.8
-                          + cos(uTime * 0.15 + kSeed * 0.6) * 1.2) * kBend;
-          // Chaque lame flotte au bout de son attache, à sa propre phase.
-          float kPhase = aKelp.z * 6.2832 + aKelp.x * 9.0;
-          transformed.y += sin(uTime * 1.25 + kPhase + aKelp.y * 4.5) * aKelp.y * 0.22 * uKelpSway;
-          transformed.x += cos(uTime * 0.9 + kPhase + aKelp.y * 3.0) * aKelp.y * aKelp.y * 0.3 * uKelpSway;
+          vec2 kRoot = instanceMatrix[3].xz;
+          vec2 kAcross = vec2(-uCurrent.y, uCurrent.x);
+          float kBend = aKelp.x * aKelp.x;
+          // La colonne : penchée par le courant, balancée par la houle (qui
+          // remonte le stipe avec retard). Mètres dans le monde.
+          float kSurge = surge(kRoot, uCurrent, uTime, aKelp.x * 1.1);
+          vec2 kPush = uCurrent * (uKelpLean * 3.2 + kSurge * 1.1 * uKelpSway) * kBend
+                     + kAcross * sin(uTime * 0.41 + dot(kRoot, kAcross) * 0.06 + 2.1) * 0.3 * uKelpSway * kBend;
+          // Les lames : elles traînent sous le courant, suivent la houle en
+          // retard, et frémissent à leur propre phase.
+          float kTip = aKelp.y * aKelp.y;
+          float kPhase = aKelp.z * 6.2832;
+          float kLate = surge(kRoot, uCurrent, uTime, aKelp.x * 1.1 + 0.9);
+          kPush += uCurrent * (uKelpLean * 0.5 + kLate * 0.45 * uKelpSway) * kTip
+                 + kAcross * sin(uTime * 2.1 + kPhase) * 0.1 * uKelpSway * kTip;
+          float kDrop = (uKelpLean * 0.25 + abs(kLate) * 0.12 * uKelpSway) * kTip
+                      - sin(uTime * 1.6 + kPhase * 1.7) * 0.06 * uKelpSway * aKelp.y;
+          transformed += surgeToLocal(instanceMatrix, vec3(kPush.x, -kDrop, kPush.y));
           vKelpGlow = (0.35 + 0.65 * aKelp.x) * (0.4 + 0.6 * aKelp.y);`)
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', `#include <common>
@@ -242,7 +260,7 @@ export class KelpForest {
 
   /** Plante les colonnes une fois le cap verrouillé (même repère que les cages). */
   alignToView(viewHeading) {
-    const viewAngle = Math.atan2(-Math.cos(viewHeading), -Math.sin(viewHeading))
+    const viewAngle = viewAngleOf(viewHeading)
     const dummy = new THREE.Object3D()
     for (const { mesh, slots } of this._pops) {
       slots.forEach((slot, i) => {

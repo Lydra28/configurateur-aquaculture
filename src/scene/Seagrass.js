@@ -1,9 +1,9 @@
 import * as THREE from 'three'
 import { fbm2D } from '../core/valueNoise.js'
-import { clamp, lerp } from '../core/math.js'
+import { clamp, lerp, viewAngleOf } from '../core/math.js'
 import { FLOOR_Y, floorHeight } from './Underwater.js'
 import { leafLight } from './leafLight.js'
-import { createSwayMaterial } from './swayMaterial.js'
+import { createSwayMaterial, CURRENT_HEADING } from './swayMaterial.js'
 
 /**
  * Herbier de zostère — d'après les photos fournies par Romain le 30/11/2026
@@ -32,9 +32,6 @@ const BLADE_SEGMENTS = 4
 // Zone plantée, relative au regard : toute la largeur du champ (±1,05 rad),
 // du bas du cadre (~36 m) jusqu'au voile.
 const FIELD = { halfAngle: 1.08, near: 34, far: 128 }
-// Cap du courant par rapport au regard : vers la droite de l'écran, un peu
-// vers la caméra — les brins se voient de profil, en arcs.
-const CURRENT_HEADING = 1.9
 // On ne plante pas contre la roche : marge autour de l'emprise d'un bloc (m).
 const ROCK_MARGIN = 1.5
 
@@ -99,7 +96,7 @@ function buildTuftGeometry(seed) {
 
 export class Seagrass {
   /** @param rocks emprises des blocs rocheux, `[{ x, z, radius }]` (Rocks.footprints) */
-  constructor({ caustics = null, rocks = [] } = {}) {
+  constructor({ caustics = null, rocks = [], current = { value: new THREE.Vector2(1, 0) } } = {}) {
     this.group = new THREE.Group()
     this._rocks = rocks
     this._avoid = rocks
@@ -107,6 +104,8 @@ export class Seagrass {
       uTime: { value: 0 },
       uGrassSway: { value: 1 }, // réglage debug ; 0 = herbier figé
       uGrassLight: { value: new THREE.Color() },
+      uCurrent: current,
+      uGrassLean: { value: 0 }, // les brins sont déjà couchés dans leur géométrie
     }
     this.glow = 0.9 // réglage debug : pointes allumées à contre-jour
     this._alive = 1
@@ -162,7 +161,7 @@ export class Seagrass {
   /** @param extraRocks emprises à éviter en plus (récif planté juste avant) */
   alignToView(viewHeading, extraRocks = []) {
     this._avoid = [...this._rocks, ...extraRocks]
-    const viewAngle = Math.atan2(-Math.cos(viewHeading), -Math.sin(viewHeading))
+    const viewAngle = viewAngleOf(viewHeading)
     // tirage repris de zéro : un second appel redonne le même herbier
     const rnd = seededRandom(20261130)
     const dummy = new THREE.Object3D()

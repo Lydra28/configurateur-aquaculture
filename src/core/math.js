@@ -14,6 +14,9 @@ export function damp(current, target, lambda, dt) {
 
 export const DEG = Math.PI / 180
 
+/** Direction du regard dans le plan xz du monde, pour un cap caméra ψ (regard = (−sin ψ, −cos ψ)). */
+export const viewAngleOf = (heading) => Math.atan2(-Math.cos(heading), -Math.sin(heading))
+
 /** Générateur déterministe (LCG) : même décor à chaque chargement, mêmes captures. */
 export function seededRandom(seed) {
   let s = seed >>> 0
