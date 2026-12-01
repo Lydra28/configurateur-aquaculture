@@ -1,6 +1,7 @@
 import './journey.css'
 import { STEPS, INTRO_STEPS, nextStep, isIntro, screenOf } from '../state/journey.js'
 import { mountGuide } from './guide.js'
+import { mountRecap } from './recap.js'
 
 /**
  * Parcours d'expérience : écrans d'introduction A → E (wireframes de
@@ -115,6 +116,7 @@ function followConfigurator(go, currentStep) {
 
 export function mountJourney() {
   const root = buildRoot()
+  const recap = mountRecap()
   let current = null
   let guide = null
 
@@ -129,6 +131,7 @@ export function mountJourney() {
     showScreen(root, step)
     // configurator.js est monté avant : son absence doit casser, pas désynchroniser
     if (screenOf(step)) window.NEMO.setScreen(screenOf(step))
+    if (step === 'resultat') recap.render()
     focusStep(root, step, guide)
   }
 
