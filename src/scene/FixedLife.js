@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { clamp, lerp, seededRandom } from '../core/math.js'
+import { clamp, lerp, seededRandom, viewAngleOf } from '../core/math.js'
 import { FLOOR_Y, floorHeight } from './Underwater.js'
 import { ROCK_RIDGES } from './Rocks.js'
 
@@ -285,6 +285,8 @@ export class FixedLife {
 
     if (camera) camera.updateMatrixWorld(true)
     this._pops.forEach((pop, p) => {
+      // second placement : on efface le resserrement du premier
+      if (pop.mesh.userData.unsqueezed) pop.mesh.instanceMatrix.array.set(pop.mesh.userData.unsqueezed)
       const n = Math.min(guaranteed[p] ?? 0, pop.baseCount)
       for (let i = 0; i < n; i++) {
         // cible écran : répartie en largeur, hauteur variée dans la bande de
@@ -313,8 +315,40 @@ export class FixedLife {
         dummy.updateMatrix()
         pop.mesh.setMatrixAt(i, dummy.matrix)
       }
+      this._squeezeAcross(pop.mesh, viewAngleOf(viewHeading))
       pop.mesh.instanceMatrix.needsUpdate = true
     })
+  }
+
+  /**
+   * Au bord du cadre, la perspective grand-angle étire tout en travers du
+   * regard (une étoile de mer y devenait un trait). Chaque animal est
+   * resserré d'autant dans cette direction — celle qui est perpendiculaire à
+   * la ligne œil → animal. Il est posé à plat : on déforme sa matrice, pas
+   * seulement son échelle, pour que la correction ne dépende pas de sa rotation.
+   */
+  _squeezeAcross(mesh, viewAngle) {
+    const matrix = new THREE.Matrix4(), squeeze = new THREE.Matrix4(), position = new THREE.Vector3()
+    // Toutes les instances y passent, garanties ou non (la perspective les
+    // étire toutes) ; on repart des matrices non resserrées, pour qu'un
+    // second placement ne resserre pas deux fois.
+    mesh.userData.unsqueezed = mesh.instanceMatrix.array.slice()
+    for (let i = 0; i < mesh.instanceMatrix.count; i++) {
+      mesh.getMatrixAt(i, matrix)
+      position.setFromMatrixPosition(matrix)
+      const bearing = Math.atan2(position.z, position.x)
+      const keep = Math.max(0.5, Math.cos(bearing - viewAngle))
+      const tx = -Math.sin(bearing), tz = Math.cos(bearing) // travers du regard, dans le plan du sol
+      // identité + (keep − 1) · t tᵀ : ne touche que la composante le long de t
+      squeeze.set(
+        1 + (keep - 1) * tx * tx, 0, (keep - 1) * tx * tz, 0,
+        0, 1, 0, 0,
+        (keep - 1) * tx * tz, 0, 1 + (keep - 1) * tz * tz, 0,
+        0, 0, 0, 1,
+      )
+      matrix.setPosition(0, 0, 0).premultiply(squeeze).setPosition(position)
+      mesh.setMatrixAt(i, matrix)
+    }
   }
 
   /** Même contrat que le reste de la famille (inactif tant que milieu sain). */

@@ -1343,3 +1343,55 @@ réel de laminaires dans la houle.
   petites algues du sable (zone trop clairsemée) — vu à l'œil sur deux
   images, pas chiffré ; amplitudes du kelp choisies au-dessus du réel (qui
   serait presque immobile à cette distance) ; à juger en mouvement par Romain.
+
+## 01/12/2026 — côté droit du cadre : moins étiré, moins vide (Claude, demande de Romain)
+
+Retour de Romain : le côté droit est « négligé, vide, avec des items étirés ».
+
+- **Étirement.** La caméra immergée couvre ~120° en largeur : au bord, la
+  perspective élargit tout de presque 2 fois. `swayMaterial.js` amincit
+  maintenant chaque plante basse dans le shader, selon l'angle entre le
+  regard et sa position — donc aussi les laminaires et fucus de `Flora`,
+  placés en coordonnées du monde, que rien ne compensait. `Seagrass` ne le
+  fait plus en JS. `RockReef` resserre chaque massif le long de la largeur
+  de l'écran ; ses blocs tournent par quarts de tour pour qu'un de leurs
+  axes reste le long de cette largeur, et c'est lui qui est aminci.
+- **Vide.** Un massif de plus tout à droite (`RIGHT`), deux colonnes de kelp
+  au second plan à droite, des nappes d'herbier garanties à droite (le bruit
+  y laissait le sable nu).
+- Piège rencontré : le premier placement du massif (66 m, à 0,88 rad du
+  centre) tombait sous le bas du cadre. La hauteur à l'écran dépend de la
+  profondeur le long du regard, r·cos(angle), pas de la distance r.
+- Retour de Romain ensuite : « pas assez », en bougeant la souris on découvre
+  un bord encore vide, avec une étoile de mer étirée en trait. La parallaxe
+  à la souris fait pivoter la caméra de ±2° : ~0,08 rad de décor en plus de
+  chaque côté, que rien ne garnissait. Ajouté : colonnes de kelp au-delà des
+  deux bords, herbier planté jusqu'à ±1,2 rad, et `FixedLife._squeezeAcross`
+  (étoiles, oursins et crabes resserrés en travers du regard, par
+  déformation de leur matrice).
+- Relecture indépendante : rien de bloquant. Corrigés : le balancement de
+  l'herbier redevenait ~1,85 fois plus fort au bord (amplitude maintenant
+  réduite avec l'amincissement) ; les nappes « garanties » à droite avaient
+  des lisières en ligne droite et des trous (supplément fondu, plus fort).
+  À savoir : tout le récif et plusieurs colonnes de kelp sont re-tirés
+  (l'ordre des tirages a changé) ; la largeur des plantes du bord varie de
+  ~3 % avec la souris.
+- Compté ensuite, touffes d'herbier par secteur : 296 visibles à droite
+  contre 758 à gauche, et 1 618 sur 3 600 plantées SOUS le bas du cadre. Le
+  tirage se faisait sur la distance ; il se fait maintenant sur la
+  profondeur le long du regard, un tirage sur trois vise la droite, et
+  l'herbier passe à 4 500 touffes. Après : 1 871 visibles à droite, 976 à
+  gauche, 936 au centre, 579 sous le cadre. Coût : 7,0 ms sans l'herbier,
+  7,3 avec.
+- Seconde relecture (ajouts des bords) : rien de bloquant. Corrigés : les
+  touffes trop loin sur le côté étaient ramenées sur un même arc (amas) —
+  elles sont retirées et re-tirées ; le resserrement de la faune fixe ne se
+  cumule plus si le placement est rejoué ; emplacements du kelp sortis dans
+  `scene/kelpSlots.js` (fichier repassé sous 300 lignes). Laissé :
+  `FixedLife.js` à 370 lignes.
+- Vérifié : 46/46 tests, build OK, capture avant / après du côté droit en
+  journée, bords gauche et droit avec la souris en butée, comptage par
+  secteur.
+- Limites : les roches d'origine (`Rocks.js`) et les poissons qui passent au
+  bord restent étirés ; le bas à droite est en partie sous le panneau
+  d'impact ; accord du groupe à obtenir (ajouts au décor validé).

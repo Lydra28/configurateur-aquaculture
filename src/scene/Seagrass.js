@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { fbm2D } from '../core/valueNoise.js'
-import { clamp, lerp, viewAngleOf } from '../core/math.js'
+import { clamp, lerp, smoothstep, viewAngleOf } from '../core/math.js'
 import { FLOOR_Y, floorHeight } from './Underwater.js'
 import { leafLight } from './leafLight.js'
 import { createSwayMaterial, CURRENT_HEADING } from './swayMaterial.js'
@@ -22,16 +22,22 @@ import { createSwayMaterial, CURRENT_HEADING } from './swayMaterial.js'
  * par la tranche et se lisent en éventail plat vus de face).
  *
  * Planté par rapport au regard, une fois le cap verrouillé (comme le kelp) :
- * tout le tirage est dans le champ. Remplace les touffes de `Flora` tant qu'il
+ * le tirage couvre le champ et ce que la parallaxe à la souris découvre. Remplace les touffes de `Flora` tant qu'il
  * est affiché ; `group.visible = false` + `flora.setZosteraVisible(true)`
  * redonne le décor d'avant.
  */
 
-const TUFTS_PER_VARIANT = 1200
+const TUFTS_PER_VARIANT = 1500
 const BLADE_SEGMENTS = 4
-// Zone plantée, relative au regard : toute la largeur du champ (±1,05 rad),
-// du bas du cadre (~36 m) jusqu'au voile.
-const FIELD = { halfAngle: 1.08, near: 34, far: 128 }
+// Zone plantée, relative au regard : au-delà des bords du champ (±1,05 rad,
+// plus ce que la parallaxe à la souris découvre), et en PROFONDEUR le long du
+// regard — du bas du cadre (~36 m) jusqu'au voile. Tirer la distance au lieu
+// de la profondeur plantait presque la moitié de l'herbier sous le cadre,
+// surtout sur les côtés (compté avant correction : 1 618 touffes sur 3 600).
+const FIELD = { halfAngle: 1.2, near: 36, far: 124, reach: 175 }
+// Nappes garanties à droite du cadre : angle (rad), profondeur de champ (m,
+// mesurée le long du regard), supplément de densité.
+const RIGHT_MEADOW = { from: 0.45, reach: 90, boost: 0.3 }
 // On ne plante pas contre la roche : marge autour de l'emprise d'un bloc (m).
 const ROCK_MARGIN = 1.5
 
@@ -133,7 +139,7 @@ export class Seagrass {
     this._alive = clamp(clarity * 1.25 - 0.12, 0, 1) * clamp(biodiversity * 1.35, 0, 1)
     this._stress = 1 - this._alive
     // appelé à chaque image pendant une transition de scénario : on ne
-    // réécrit les 3 600 couleurs que si l'état a bougé
+    // réécrit les couleurs de toutes les touffes que si l'état a bougé
     if (Math.abs(this._alive - this._tinted) > 1e-3) this._tint()
   }
 
@@ -172,12 +178,23 @@ export class Seagrass {
         // denses près de l'œil, jamais sur un bloc. Borné : une touffe qui
         // ne trouve pas sa place n'est pas plantée (échelle nulle).
         for (let attempt = 0; attempt < 40 && !placed; attempt++) {
-          da = (rnd() * 2 - 1) * FIELD.halfAngle
+          // un tirage sur trois vise la droite : au bord, une même tranche
+          // d'angle couvre bien plus de sable (1 / cos²), l'herbier s'y diluait
+          da = rnd() < 0.33
+            ? RIGHT_MEADOW.from + rnd() * (FIELD.halfAngle - RIGHT_MEADOW.from)
+            : (rnd() * 2 - 1) * FIELD.halfAngle
           const a = viewAngle + da
-          const r = FIELD.near + Math.pow(rnd(), 1.5) * (FIELD.far - FIELD.near)
+          const depth = FIELD.near + Math.pow(rnd(), 1.5) * (FIELD.far - FIELD.near)
+          const r = depth / Math.cos(da)
+          // trop loin sur le côté : on retire (ramener sur la portée ferait un amas en arc)
+          if (r > FIELD.reach) continue
           x = Math.cos(a) * r
           z = Math.sin(a) * r
-          const patch = fbm2D(x * 0.034 + 11.3, z * 0.034 - 4.7, 3)
+          // À droite du cadre le bruit laissait le sable nu : on y garantit des nappes.
+          // (fondu sur l'angle et sur la profondeur : pas de lisière en ligne droite)
+          const rightSide = RIGHT_MEADOW.boost * smoothstep(RIGHT_MEADOW.from, RIGHT_MEADOW.from + 0.25, da)
+            * (1 - smoothstep(RIGHT_MEADOW.reach - 20, RIGHT_MEADOW.reach, r * Math.cos(da)))
+          const patch = fbm2D(x * 0.034 + 11.3, z * 0.034 - 4.7, 3) + rightSide
           // cœur dense, lisière diffuse : la probabilité monte avec le bruit
           placed = rnd() < clamp((patch + 0.02) * 9, 0, 1) && !this._onRock(x, z)
         }
@@ -186,10 +203,8 @@ export class Seagrass {
         dummy.rotation.y = -(viewAngle + CURRENT_HEADING) + (rnd() - 0.5) * 0.6
         // Agrandi, comme toute la flore du décor (vue de loin, façon coupe
         // illustrée) : à l'échelle réelle, une touffe ferait dix pixels.
-        // amincie au bord du cadre, où la perspective étire tout en largeur
-        const size = placed ? 2.4 + rnd() * 2.0 : 0
-        const slim = Math.max(0.5, Math.cos(da))
-        dummy.scale.set(size * slim, size, size * slim)
+        // (l'amincissement au bord du cadre est fait par le matériau)
+        dummy.scale.setScalar(placed ? 2.4 + rnd() * 2.0 : 0)
         dummy.updateMatrix()
         mesh.setMatrixAt(i, dummy.matrix)
         shades[i] = 0.78 + rnd() * 0.34

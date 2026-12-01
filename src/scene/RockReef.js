@@ -17,7 +17,7 @@ import { leafLight } from './leafLight.js'
  * `reefRock.js`) et porte ce qui s'y accroche (`reefLife.js`) : laminaires
  * sur le dessus, fucus, anémones, oursins dans les creux.
  *
- * Planté par rapport au regard, une fois le cap verrouillé : un massif à
+ * Planté par rapport au regard, une fois le cap verrouillé : deux massifs à
  * droite du cadre et trois simples silhouettes au large. S'AJOUTE au décor :
  * `group.visible = false` le retire.
  * (Retiré le 30/11/2026 à la demande de Romain : un grand massif au centre,
@@ -36,6 +36,18 @@ const MASSIF = {
     { u: 7, v: 3, s: [4, 5.6, 4.2] },
     { u: -6.5, v: 2, s: [3.6, 2.6, 3.4] },
     { u: 2, v: -5, s: [2.4, 1.8, 2.2] },
+  ],
+}
+// Tout à droite du cadre : la zone restait vide (retour de Romain, 01/12/2026).
+// (La hauteur à l'écran dépend de r·cos(da), pas de r : à cet angle il faut
+// ~100 m pour tomber dans la bande de sable visible.)
+const RIGHT = {
+  da: 0.9, r: 100, size: 1.2, life: true, scree: 7, pebbles: 12,
+  blocks: [
+    { u: 0, v: 0, s: [3.8, 3.4, 3.6] },
+    { u: 6, v: 2.5, s: [3, 4.2, 3.2] },
+    { u: -5.5, v: 1.5, s: [2.8, 2.1, 2.6] },
+    { u: 1.5, v: -4.5, s: [2.3, 1.7, 2.2] },
   ],
 }
 // Au large : de simples masses, que le voile réduit à des silhouettes.
@@ -66,17 +78,25 @@ export class RockReef {
     const cx = Math.cos(angle) * spec.r, cz = Math.sin(angle) * spec.r
     const place = (u, v) => ({ x: cx - Math.sin(angle) * u + Math.cos(angle) * v, z: cz + Math.cos(angle) * u + Math.sin(angle) * v })
     const k = spec.size ?? 1
-    const pieces = spec.blocks.map((b) => ({ ...place(b.u * k, b.v * k), s: b.s.map((axis) => axis * k) }))
+    // Au bord du cadre, la perspective grand-angle étire tout en largeur :
+    // le massif est resserré d'autant le long de la largeur de l'écran (u).
+    const slim = Math.max(0.5, Math.cos(spec.da))
+    const pieces = spec.blocks.map((b) => ({ ...place(b.u * k * slim, b.v * k), s: b.s.map((axis) => axis * k) }))
     for (let i = 0; i < (spec.scree ?? 0) + (spec.pebbles ?? 0); i++) {
       const size = i < spec.scree ? 0.7 + rnd() * 1.1 : 0.22 + rnd() * 0.33
-      pieces.push({ ...place((-24 + rnd() * 46) * k, (-10 + rnd() * 13) * k), s: [size, size * 0.75, size * (0.8 + rnd() * 0.4)] })
+      pieces.push({ ...place((-24 + rnd() * 46) * k * slim, (-10 + rnd() * 13) * k), s: [size, size * 0.75, size * (0.8 + rnd() * 0.4)] })
     }
+    // cap qui couche le +x d'un bloc le long de u
+    const alongU = Math.atan2(-Math.cos(angle), -Math.sin(angle))
     const dummy = new THREE.Object3D()
     return pieces.map((p) => {
       // posé sur le sable, enterré d'un quart
       dummy.position.set(p.x, FLOOR_Y + floorHeight(p.x, p.z) + p.s[1] * 0.72, p.z)
-      dummy.rotation.set((rnd() - 0.5) * 0.3, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.3)
-      dummy.scale.set(p.s[0], p.s[1], p.s[2])
+      // Tourné par quarts de tour : l'un de ses axes reste le long de u, et
+      // c'est celui-là qu'on amincit (une rotation libre l'en empêcherait).
+      const quarter = Math.floor(rnd() * 4)
+      dummy.rotation.set((rnd() - 0.5) * 0.3, alongU + quarter * Math.PI / 2, (rnd() - 0.5) * 0.3)
+      dummy.scale.set(p.s[0] * (quarter % 2 ? 1 : slim), p.s[1], p.s[2] * (quarter % 2 ? slim : 1))
       dummy.updateMatrix()
       return {
         matrix: dummy.matrix.clone(), inverse: dummy.matrix.clone().invert(),
@@ -100,7 +120,7 @@ export class RockReef {
       })),
     }))
     const boulders = VARIANTS.map(createBoulder)
-    const blocks = [MASSIF, ...far].flatMap((spec) => this._layout(spec, viewAngle, rnd))
+    const blocks = [MASSIF, RIGHT, ...far].flatMap((spec) => this._layout(spec, viewAngle, rnd))
     blocks.forEach((block, i) => { block.radiusAt = boulders[i % boulders.length].radiusAt })
     this.footprints = blocks.filter((b) => b.footprint.radius > 2).map((b) => b.footprint)
 

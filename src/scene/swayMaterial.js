@@ -71,9 +71,15 @@ export function createSwayMaterial(uniforms, caustics = null) {
         ${SURGE_GLSL}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vec2 gRoot = instanceMatrix[3].xz;
+        // Au bord du cadre, la perspective grand-angle étire tout en largeur
+        // (×1,85 à 1 rad du centre) : la plante est amincie d'autant, selon
+        // l'angle entre le regard et sa position.
+        vec2 gLook = -vec2(viewMatrix[0][2], viewMatrix[2][2]);
+        float gSlim = max(0.5, dot(normalize(gRoot - cameraPosition.xz + 1e-4), normalize(gLook)));
+        transformed.xz *= gSlim;
         // Amplitudes en proportion de la LARGEUR de la plante : celles qui sont
         // amincies au bord du cadre balancent d'autant moins, comme avant.
-        float gSize = length(instanceMatrix[0].xyz);
+        float gSize = length(instanceMatrix[0].xyz) * gSlim;
         float gWave = surge(gRoot, uCurrent, uTime, aH * 0.8);
         float gFlutter = sin(uTime * 1.7 + aSway + gRoot.x * 0.9);
         float gBend = aH * gSize;
