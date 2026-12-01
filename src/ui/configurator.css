@@ -407,14 +407,41 @@ body.screen-cta #cta-veil { opacity: 1; visibility: visible; }
 body.screen-cta #gbar,
 body.screen-cta #impact-panel { opacity: 0; visibility: hidden; pointer-events: none; }
 
-.cta-title {
+/* message retenu du parcours (cadrage 2026-12-01) : il porte l'écran,
+   l'appel Seastemik passe en second */
+.cta-message {
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: clamp(28px, 3.5vw, 44px);
-  line-height: 1.1;
+  font-size: clamp(28px, 3.5vw, 48px);
+  line-height: 1.15;
   text-align: center;
   color: var(--text-primary);
-  max-width: 863px;
+  max-width: 900px;
+  margin: 0;
+}
+.cta-back {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  padding: 12px 18px;
+  border: 1px solid var(--border-default);
+  border-radius: 999px;
+  background: none;
+  color: var(--text-secondary);
+  font: 14px/20px var(--font-base);
+  cursor: pointer;
+}
+.cta-back:hover { border-color: var(--border-strong); color: var(--text-primary); }
+.cta-back:focus-visible { outline: 2px solid var(--border-strong); outline-offset: 2px; }
+
+.cta-title {
+  font-family: var(--font-base);
+  font-weight: 400;
+  font-size: 18px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--text-secondary);
+  max-width: 640px;
   margin: 0;
   translate: 0 14px;
   transition: translate 0.8s cubic-bezier(0.22, 1, 0.36, 1);

@@ -41,7 +41,7 @@ const ICONS = {
    des aides : ne décrire que ce que le décor montre VRAIMENT (mesuré sur
    scenario.js), et la meilleure option comme « la meilleure », jamais
    comme « sans effet ». Clés et ids = ceux de COMPONENTS. */
-const SECTIONS = [
+export const SECTIONS = [
   {
     key: 'echelle', pill: 'Échelle de production', icon: 'echelle',
     question: 'Combien de poissons produisez-vous ?',
@@ -260,6 +260,8 @@ export function mountConfigurator() {
   veil.setAttribute('role', 'dialog')
   veil.setAttribute('aria-label', 'Conclusion de l’expérience')
   veil.innerHTML = `
+    <button type="button" class="cta-back" data-action="back-result" aria-label="Revenir au résultat">← Revenir au résultat</button>
+    <p class="cta-message">Ce n'est pas la ferme qui abîme la mer, ce sont les choix qu'on y fait.</p>
     <p class="cta-title">Votre voix compte afin d'aider Seastemik à imposer un cadre plus strict.</p>
     <div class="cta-actions">
       <button type="button" class="cta-btn cfg-surface" data-action="petition">Signer la pétition</button>
@@ -280,6 +282,9 @@ export function mountConfigurator() {
     const action = event.target.closest('[data-action]')?.dataset.action
     if (action === 'back-config') setScreen('config')
     if (action === 'conclude') setScreen('cta')
+  })
+  veil.addEventListener('click', (event) => {
+    if (event.target.closest('[data-action="back-result"]')) setScreen('result')
   })
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && document.body.classList.contains('screen-cta')) setScreen('result')

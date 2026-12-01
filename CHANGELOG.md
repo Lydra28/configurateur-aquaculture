@@ -1430,3 +1430,21 @@ Retour de Romain : le côté droit est « négligé, vide, avec des items étir�
   Boutons « Réinitialiser » et « Consulter le score final » masqués en mode
   guidé (re-clic sur une ferme réelle = remise à zéro, inchangé).
 - Le parcours suit les boutons ← et « Conclure » de la barre de G.
+
+## 01/12/2026 — parcours d'expérience, lot 3 : résultat et conclusion (Claude, branche `parcours-experience`)
+
+- `src/state/recap.js` : `decisionPoints` (points de chaque décision,
+  interactions comprises, entiers qui somment au score) et `scoreRange`
+  (meilleure et pire ferme complètes, calculées sur les 243 fermes : 4 et
+  100), testés par `tests/recap.test.js`.
+- `src/ui/recap.js` + `recap.css` : en G, carte repliable « Ce qui fait
+  votre score » en bas à gauche : la ferme placée entre la meilleure (4) et
+  la pire (100), puis ses choix du plus lourd au plus léger.
+- H : message retenu « Ce n'est pas la ferme qui abîme la mer, ce sont les
+  choix qu'on y fait » en titre, phrase Seastemik en second, bouton
+  « ← Revenir au résultat » (`configurator.js`, `configurator.css`).
+  `SECTIONS` exporté pour les libellés du récap.
+- `journey.js` mène désormais F → G → H (`NEMO.setScreen`) et suit les
+  boutons de configurator.js et Échap ; focus sur l'action suivante
+  (« Conclure », « Signer la pétition »), réessayé tant que l'élément sort
+  de son fondu.
