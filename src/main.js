@@ -36,6 +36,7 @@ import { DayDirector } from './state/dayCycle.js'
 import { createDebugPanel } from './ui/DebugPanel.js'
 import { mountConfigurator } from './ui/configurator.js'
 import { mountDayPicker } from './ui/dayPicker.js'
+import { mountJourney } from './ui/journey.js'
 import { DEG, clamp, lerp } from './core/math.js'
 
 /* ------------------------------------------------------------------ */
@@ -497,3 +498,5 @@ window.NEMO = {
 // ÉCRAN F : le panneau du configurateur, câblé sur NEMO.scenario.
 mountConfigurator()
 mountDayPicker(day, store)
+// PARCOURS : introduction A → E posée au-dessus du configurateur.
+mountJourney()

@@ -1395,3 +1395,20 @@ Retour de Romain : le côté droit est « négligé, vide, avec des items étir�
 - Limites : les roches d'origine (`Rocks.js`) et les poissons qui passent au
   bord restent étirés ; le bas à droite est en partie sous le panneau
   d'impact ; accord du groupe à obtenir (ajouts au décor validé).
+
+## 01/12/2026 — parcours d'expérience, lot 1 : introduction A → E (Claude, branche `parcours-experience`)
+
+- Cadrage validé par Romain : `cadrage/2026-12-01-cadrage-parcours.md` du
+  dossier projet EGX (grand public aux commandes de la ferme ; message
+  « Ce n'est pas la ferme qui abîme la mer, ce sont les choix qu'on y
+  fait » ; parcours guidé, sans raccourci ; téléphone hors expérience).
+- `src/state/journey.js` : ordre des écrans A → H, sans DOM, testé par
+  `tests/journey.test.js`.
+- `src/ui/journey.js` + `journey.css` : accueil, surface, plongée (voile,
+  sans mouvement de caméra), rôle (panneau sous le voile), explication du
+  score (panneau impact au-dessus du voile). Configurateur inerte pendant
+  l'introduction ; focus clavier sur le bouton de chaque écran ;
+  `prefers-reduced-motion` ; écran « À découvrir sur ordinateur ou
+  tablette » sous 700 px de large ou 480 px de haut.
+- Accroche dans `src/main.js` : un import et `mountJourney()`.
+- Textes : brouillons de l'agent, à valider par Romain.

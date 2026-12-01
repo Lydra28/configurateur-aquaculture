@@ -1,0 +1,240 @@
+/* =====================================================================
+   PARCOURS — écrans d'introduction A → E (wireframes de Romain)
+   Le voile et les textes passent AU-DESSUS du configurateur (z 20) :
+   en D et E le panneau se devine dessous, le score est mis en avant.
+   Le décor partage l'écran : 1/3 émergé en haut, 2/3 immergés (StaticShot).
+   ===================================================================== */
+
+:root {
+  --jr-waterline: 33.333vh;
+  --jr-veil: rgba(3, 12, 20, 0.62);
+  --jr-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --jr-slow: 1.1s;
+  --jr-fast: 0.6s;
+  --jr-text-max: 560px;
+  --jr-gutter: max(48px, 6vw);
+  --jr-panel-room: calc(min(642px, 100vw - 48px) + 24px + var(--jr-gutter));
+}
+
+#journey {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  color: var(--text-primary);
+  font-family: var(--font-base);
+}
+
+/* ---- voile : deux nappes, ciel et eau, qui s'assombrissent à part --- */
+.jr-veil::before,
+.jr-veil::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: var(--jr-veil);
+  opacity: 0;
+  transition: opacity var(--jr-slow) ease;
+}
+.jr-veil::before { top: 0; height: var(--jr-waterline); }
+.jr-veil::after { top: var(--jr-waterline); bottom: 0; }
+
+/* A : seul un dégradé derrière le titre, le décor reste entier */
+.jr-at-accueil .jr-veil::before {
+  opacity: 1;
+  height: calc(var(--jr-waterline) + 6vh);
+  -webkit-mask-image: linear-gradient(to bottom, #000 75%, transparent);
+  mask-image: linear-gradient(to bottom, #000 75%, transparent);
+  background: linear-gradient(100deg, rgba(3, 16, 26, 0.7) 0%, rgba(3, 16, 26, 0.25) 45%, rgba(3, 16, 26, 0) 70%);
+}
+/* B : on regarde depuis la côte — tout est voilé */
+.jr-at-surface .jr-veil::before,
+.jr-at-surface .jr-veil::after { opacity: 1; }
+/* C : la plongée — le ciel s'éteint, l'eau se dévoile */
+/* bord fondu : la ligne d'eau ondule, un bord net la couperait */
+.jr-at-plongee .jr-veil::before {
+  opacity: 1;
+  height: calc(var(--jr-waterline) + 6vh);
+  background: linear-gradient(to bottom, rgba(3, 12, 20, 0.88) 75%, rgba(3, 12, 20, 0));
+}
+.jr-at-plongee .jr-veil::after { opacity: 0.15; }
+/* D, E : voile uniforme, le panneau se devine dessous */
+.jr-at-role .jr-veil::before,
+.jr-at-role .jr-veil::after,
+.jr-at-score .jr-veil::before,
+.jr-at-score .jr-veil::after { opacity: 0.85; }
+
+/* ---- écrans ---------------------------------------------------------- */
+.jr-screen {
+  position: absolute;
+  max-width: var(--jr-text-max);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(16px);
+  transition: opacity var(--jr-fast) ease, transform var(--jr-slow) var(--jr-ease), visibility var(--jr-fast);
+}
+.jr-screen.is-active {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+  /* visible tout de suite (sinon le focus clavier échoue), fondu retardé */
+  transition: opacity var(--jr-fast) ease 0.25s, transform var(--jr-slow) var(--jr-ease) 0.25s, visibility 0s;
+}
+
+/* A : dans le ciel, en haut à gauche */
+.jr-screen[data-step='accueil'] { top: 5vh; left: var(--jr-gutter); max-width: min(1100px, 100vw - 2 * var(--jr-gutter)); }
+/* tout l'accueil tient dans la bande de ciel : titre sur une ligne */
+.jr-screen[data-step='accueil'] .jr-lead { max-width: 640px; margin-bottom: 24px; }
+/* B : centré, posé juste au-dessus de la ligne d'eau */
+.jr-screen[data-step='surface'] {
+  left: 50%;
+  bottom: calc(100vh - var(--jr-waterline) + 32px);
+  transform: translate(-50%, 16px);
+  text-align: center;
+}
+.jr-screen[data-step='surface'].is-active { transform: translate(-50%, 0); }
+/* C : le texte descend à travers la ligne d'eau */
+.jr-screen[data-step='plongee'] {
+  left: 50%;
+  top: calc(var(--jr-waterline) + 12vh);
+  transform: translate(-50%, -24vh);
+  text-align: center;
+}
+.jr-screen[data-step='plongee'].is-active { transform: translate(-50%, 0); }
+/* D, E : à droite du panneau */
+.jr-screen[data-step='role'],
+.jr-screen[data-step='score'] {
+  left: var(--jr-panel-room);
+  right: var(--jr-gutter);
+  top: 50%;
+  transform: translateY(calc(-50% + 16px));
+}
+.jr-screen[data-step='role'].is-active,
+.jr-screen[data-step='score'].is-active { transform: translateY(-50%); }
+
+/* ---- typographie ----------------------------------------------------- */
+.jr-title {
+  margin: 0 0 20px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(36px, 3.4vw, 64px);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  text-shadow: 0 2px 30px rgba(0, 18, 32, 0.6);
+}
+.jr-phrase {
+  margin: 0 0 16px;
+  font-family: var(--font-display);
+  font-size: clamp(26px, 2.4vw, 40px);
+  line-height: 1.2;
+  text-shadow: 0 2px 24px rgba(0, 18, 32, 0.7);
+}
+.jr-lead {
+  margin: 0 0 32px;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  text-shadow: 0 1px 16px rgba(0, 20, 35, 0.85);
+}
+.jr-note {
+  margin: 0 0 32px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-tertiary);
+}
+.jr-tiers {
+  display: flex;
+  gap: 12px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+.jr-tiers li {
+  padding: 10px 14px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+.jr-tiers b { display: block; font-weight: 400; color: var(--text-primary); }
+
+.jr-button {
+  padding: 15px 28px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: rgba(11, 11, 13, 0.35);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.jr-button:hover { background: rgba(255, 255, 255, 0.12); border-color: #fff; }
+.jr-button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
+/* ---- configurateur pendant l'introduction --------------------------- */
+body.jr-intro #cfg-panel,
+body.jr-intro #impact-panel,
+body.jr-intro #day-picker {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--jr-slow) ease, visibility var(--jr-slow);
+}
+/* D : le panneau apparaît sous le voile */
+body.jr-at-role #cfg-panel,
+body.jr-at-score #cfg-panel { opacity: 1; visibility: visible; }
+/* E : le score passe au-dessus du voile, c'est lui qu'on explique */
+body.jr-at-score #impact-panel {
+  opacity: 1;
+  visibility: visible;
+  z-index: 26;
+  box-shadow: 0 0 0 1px #fff, 0 0 48px rgba(255, 255, 255, 0.18);
+}
+
+/* ---- après l'introduction : le voile se retire ----------------------- */
+body:not(.jr-intro) #journey { visibility: hidden; transition: visibility var(--jr-slow); }
+
+/* ---- petit écran : hors expérience (décision Romain, 2026-12-01) ----- */
+.jr-small-screen { display: none; }
+@media (max-width: 699px), (max-height: 479px) {
+  #journey { pointer-events: auto; visibility: visible; background: #05121c; }
+  #journey > :not(.jr-small-screen) { display: none; }
+  .jr-small-screen {
+    display: grid;
+    place-content: center;
+    height: 100%;
+    padding: 24px;
+    text-align: center;
+  }
+  .jr-small-screen .jr-lead { margin: 0; }
+}
+
+/* ---- tablette : le panneau prend toute la largeur, le texte passe dessous */
+@media (max-width: 1100px) {
+  .jr-screen[data-step='role'],
+  .jr-screen[data-step='score'] {
+    left: 50%;
+    right: auto;
+    top: auto;
+    bottom: 120px;
+    width: min(560px, calc(100vw - 48px));
+    padding: 32px;
+    border-radius: var(--radius-2xl);
+    background: rgba(3, 12, 20, 0.85);
+    transform: translate(-50%, 16px);
+  }
+  .jr-screen[data-step='role'].is-active,
+  .jr-screen[data-step='score'].is-active { transform: translate(-50%, 0); }
+}
+
+/* ---- mouvement réduit : mêmes étapes, sans déplacement --------------- */
+@media (prefers-reduced-motion: reduce) {
+  .jr-screen,
+  .jr-veil::before,
+  .jr-veil::after,
+  body.jr-intro #cfg-panel,
+  body.jr-intro #impact-panel { transition-duration: 0.01s; transition-delay: 0s; }
+}
