@@ -1448,3 +1448,11 @@ Retour de Romain : le côté droit est « négligé, vide, avec des items étir�
   boutons de configurator.js et Échap ; focus sur l'action suivante
   (« Conclure », « Signer la pétition »), réessayé tant que l'élément sort
   de son fondu.
+
+## 01/12/2026 — parcours d'expérience, retours de revue (Claude, branche `parcours-experience`)
+
+- `prefers-reduced-motion` couvre aussi l'écran d'introduction actif : fondu court, aucun glissement.
+- Récap G : le repère se place entre la meilleure (4) et la pire ferme (100), plus sur 0–100.
+- Guide F : le bouton suivant bloqué passe en `aria-disabled` (reste atteignable au clavier) ; l'indice est un `role="status"`.
+- `screenOf()` (étape → écran F/G/H) rejoint `state/journey.js`, testé ; `previousStep` inutilisé retiré.
+- `mountJourney`, `mountGuide`, `mountRecap` découpés sous 40 lignes par fonction.

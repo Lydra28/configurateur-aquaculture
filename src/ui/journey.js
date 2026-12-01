@@ -1,5 +1,5 @@
 import './journey.css'
-import { STEPS, INTRO_STEPS, nextStep, isIntro } from '../state/journey.js'
+import { STEPS, INTRO_STEPS, nextStep, isIntro, screenOf } from '../state/journey.js'
 import { mountGuide } from './guide.js'
 import { mountRecap } from './recap.js'
 
@@ -46,11 +46,11 @@ const SCREENS = {
 
 /* Éléments du configurateur rendus inertes pendant l'introduction */
 const CONFIGURATOR_PARTS = ['cfg-panel', 'impact-panel', 'day-picker', 'gbar', 'cta-veil']
-
-/* Écran de configurator.js qui correspond à chaque étape après l'intro */
-const SCREEN_OF = { choix: 'config', resultat: 'result', conclusion: 'cta' }
 /* Ce qui prend le focus en arrivant sur G et H : l'action suivante */
 const FOCUS_OF = { resultat: '#gbar [data-action="conclude"]', conclusion: '#cta-veil [data-action="petition"]' }
+/* Boutons de configurator.js (←, « Conclure », retour de H) : ils changent
+   l'écran eux-mêmes, le parcours suit */
+const FOLLOW = { 'back-config': 'choix', conclude: 'conclusion', 'back-result': 'resultat' }
 
 /**
  * Focus sur un élément qui sort d'un fondu : tant que sa transition de
@@ -65,7 +65,7 @@ function focusSoon(element, frames = 20) {
   }
 }
 
-export function mountJourney() {
+function buildRoot() {
   const root = document.createElement('div')
   root.id = 'journey'
   root.innerHTML = `
@@ -77,14 +77,48 @@ export function mountJourney() {
       <p class="jr-lead">Cette expérience a besoin d'un grand écran pour plonger sous la surface.</p>
     </section>`
   document.body.appendChild(root)
+  return root
+}
 
+function setInert(inert) {
+  for (const id of CONFIGURATOR_PARTS) document.getElementById(id)?.toggleAttribute('inert', inert)
+}
+
+/** Affiche l'écran d'introduction de l'étape ; les autres sortent du clavier. */
+function showScreen(root, step) {
+  root.querySelectorAll('.jr-screen').forEach((screen) => {
+    const active = screen.dataset.step === step
+    screen.classList.toggle('is-active', active)
+    screen.setAttribute('aria-hidden', String(!active))
+    screen.toggleAttribute('inert', !active)
+  })
+}
+
+/** Le focus suit l'étape : au clavier, Entrée fait avancer. */
+function focusStep(root, step, guide) {
+  if (step === 'choix') guide.goTo(guide.index) // la question en cours
+  else if (FOCUS_OF[step]) focusSoon(document.querySelector(FOCUS_OF[step]))
+  else root.querySelector(`.jr-screen[data-step="${step}"] .jr-button`)?.focus({ preventScroll: true })
+}
+
+function followConfigurator(go, currentStep) {
+  const follow = (event) => {
+    const step = FOLLOW[event.target.closest('[data-action]')?.dataset.action]
+    if (step) go(step)
+  }
+  document.getElementById('gbar')?.addEventListener('click', follow)
+  document.getElementById('cta-veil')?.addEventListener('click', follow)
+  // Échap ferme H (configurator.js) : le parcours revient aussi sur G
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && currentStep() === 'conclusion') go('resultat')
+  })
+}
+
+export function mountJourney() {
+  const root = buildRoot()
+  const recap = mountRecap()
   let current = null
   let guide = null
-  const recap = mountRecap()
-
-  function setInert(inert) {
-    for (const id of CONFIGURATOR_PARTS) document.getElementById(id)?.toggleAttribute('inert', inert)
-  }
 
   function go(step) {
     if (!STEPS.includes(step)) throw new Error(`Étape inconnue : ${step}`)
@@ -94,40 +128,18 @@ export function mountJourney() {
     const intro = isIntro(step)
     document.body.classList.toggle('jr-intro', intro)
     setInert(intro)
-    root.querySelectorAll('.jr-screen').forEach((screen) => {
-      const active = screen.dataset.step === step
-      screen.classList.toggle('is-active', active)
-      screen.setAttribute('aria-hidden', String(!active))
-      screen.toggleAttribute('inert', !active)
-    })
-    // le focus suit l'écran : au clavier, Entrée fait avancer ; en F il
-    // passe à la question en cours du configurateur guidé
-    if (SCREEN_OF[step]) window.NEMO.setScreen?.(SCREEN_OF[step])
+    showScreen(root, step)
+    // configurator.js est monté avant : son absence doit casser, pas désynchroniser
+    if (screenOf(step)) window.NEMO.setScreen(screenOf(step))
     if (step === 'resultat') recap.render()
-    if (step === 'choix') guide?.goTo(guide.index)
-    else if (FOCUS_OF[step]) focusSoon(document.querySelector(FOCUS_OF[step]))
-    else root.querySelector(`.jr-screen[data-step="${step}"] .jr-button`)?.focus({ preventScroll: true })
-    root.dispatchEvent(new CustomEvent('journey:step', { detail: { step }, bubbles: true }))
+    focusStep(root, step, guide)
   }
 
   root.addEventListener('click', (event) => {
     if (event.target.closest('[data-action="next"]')) go(nextStep(current))
   })
-
-  // F → G → H : le parcours mène ; les boutons de configurator.js (←,
-  // « Conclure », retour de H) changent l'écran eux-mêmes, on les suit
   guide = mountGuide({ onFinish: () => go('resultat') })
-  const FOLLOW = { 'back-config': 'choix', conclude: 'conclusion', 'back-result': 'resultat' }
-  const follow = (event) => {
-    const step = FOLLOW[event.target.closest('[data-action]')?.dataset.action]
-    if (step) go(step)
-  }
-  document.getElementById('gbar')?.addEventListener('click', follow)
-  document.getElementById('cta-veil')?.addEventListener('click', follow)
-  // Échap ferme H (configurator.js) : le parcours revient aussi sur G
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && current === 'conclusion') go('resultat')
-  })
+  followConfigurator(go, () => current)
 
   go(STEPS[0])
   window.NEMO.journey = { go, get step() { return current } }

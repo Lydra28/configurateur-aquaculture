@@ -18,56 +18,67 @@ const labelOf = (key, option) => {
   }
 }
 
-export function mountRecap() {
+const TEMPLATE = `
+  <button type="button" class="recap-header" aria-expanded="true" aria-controls="recap-body">
+    <span>Ce qui fait votre score</span>
+    <svg class="recap-chevron" aria-hidden="true" width="13" height="8" viewBox="0 0 12.7 7.06" fill="none"><path d="M0.35 0.35L6.35 6.35L12.35 0.35" stroke="white" stroke-opacity="0.6"/></svg>
+  </button>
+  <div class="recap-body" id="recap-body">
+    <div class="recap-range">
+      <div class="recap-track"><span class="recap-marker"></span></div>
+      <div class="recap-ends">
+        <span data-min></span>
+        <span data-max></span>
+      </div>
+    </div>
+    <ol class="recap-lines"></ol>
+  </div>`
+
+function buildBox() {
   const box = document.createElement('aside')
   box.id = 'recap'
   box.className = 'cfg-surface'
   box.setAttribute('aria-label', 'Récapitulatif de votre ferme')
-  box.innerHTML = `
-    <button type="button" class="recap-header" aria-expanded="true" aria-controls="recap-body">
-      <span>Ce qui fait votre score</span>
-      <svg class="recap-chevron" aria-hidden="true" width="13" height="8" viewBox="0 0 12.7 7.06" fill="none"><path d="M0.35 0.35L6.35 6.35L12.35 0.35" stroke="white" stroke-opacity="0.6"/></svg>
-    </button>
-    <div class="recap-body" id="recap-body">
-      <div class="recap-range">
-        <div class="recap-track"><span class="recap-marker"></span></div>
-        <div class="recap-ends">
-          <span data-min></span>
-          <span data-max></span>
-        </div>
-      </div>
-      <ol class="recap-lines"></ol>
-    </div>`
+  box.innerHTML = TEMPLATE
   document.body.appendChild(box)
-
   const header = box.querySelector('.recap-header')
   header.addEventListener('click', () => {
     const open = box.classList.toggle('is-collapsed') === false
     header.setAttribute('aria-expanded', String(open))
   })
+  return box
+}
 
+/** Place la ferme sur la barre : 0 % = la meilleure possible, 100 % = la pire. */
+function renderRange(box, score) {
+  const { min, max } = scoreRange()
+  box.querySelector('[data-min]').textContent = `${min} · la meilleure ferme possible`
+  box.querySelector('[data-max]').textContent = `${max} · la pire`
+  const position = ((score - min) / (max - min)) * 100
+  const marker = box.querySelector('.recap-marker')
+  marker.style.left = `${position}%`
+  marker.textContent = `Votre ferme · ${score} · ${impactTier(score)}`
+  marker.classList.toggle('is-right', position > 60) // l'étiquette passe à gauche du point
+}
+
+function renderLines(box, choices) {
+  box.querySelector('.recap-lines').innerHTML = decisionPoints(choices).map(({ key, option, points }) => {
+    const { topic, choice } = labelOf(key, option)
+    return `
+      <li>
+        <span class="recap-topic">${topic}</span>
+        <span class="recap-choice">${choice}</span>
+        <span class="recap-points">+${points}</span>
+      </li>`
+  }).join('')
+}
+
+export function mountRecap() {
+  const box = buildBox()
   /** Remplit le récap avec les choix du moment (appelé à l'arrivée en G). */
   function render() {
-    const choices = window.NEMO.scenario.choices
-    const score = window.NEMO.scenario.score
-    const { min, max } = scoreRange()
-    box.querySelector('[data-min]').textContent = `${min} · la meilleure ferme possible`
-    box.querySelector('[data-max]').textContent = `${max} · la pire`
-    const marker = box.querySelector('.recap-marker')
-    marker.style.left = `${score}%`
-    marker.textContent = `Votre ferme · ${score} · ${impactTier(score)}`
-    marker.classList.toggle('is-right', score > 60)
-
-    box.querySelector('.recap-lines').innerHTML = decisionPoints(choices).map(({ key, option, points }) => {
-      const { topic, choice } = labelOf(key, option)
-      return `
-        <li>
-          <span class="recap-topic">${topic}</span>
-          <span class="recap-choice">${choice}</span>
-          <span class="recap-points">+${points}</span>
-        </li>`
-    }).join('')
+    renderRange(box, window.NEMO.scenario.score)
+    renderLines(box, window.NEMO.scenario.choices)
   }
-
   return { render }
 }

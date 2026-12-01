@@ -31,13 +31,18 @@ export function nextStep(step) {
   return STEPS[Math.min(indexOf(step) + 1, STEPS.length - 1)]
 }
 
-/** Étape précédente ; la première reste la première. */
-export function previousStep(step) {
-  return STEPS[Math.max(indexOf(step) - 1, 0)]
-}
-
 export function isIntro(step) {
   return INTRO_STEPS.includes(step)
+}
+
+/* Écran de configurator.js (setScreen) qui correspond à chaque étape après
+   l'introduction : le parcours mène, la machine d'écrans F/G/H suit. */
+const SCREEN_OF = { choix: 'config', resultat: 'result', conclusion: 'cta' }
+
+/** Écran de configurator.js de l'étape ; null pendant l'introduction. */
+export function screenOf(step) {
+  indexOf(step)
+  return SCREEN_OF[step] ?? null
 }
 
 /* ---- configurateur guidé (étape F) ----------------------------------

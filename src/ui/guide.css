@@ -59,7 +59,7 @@ body.guide-on .cfg-question:focus { outline: none; }
 /* la consigne passe sous les boutons : entre eux, elle les écrasait */
 .guide-nav .guide-hint { order: 1; flex-basis: 100%; text-align: right; }
 .guide-nav [hidden] { display: none; }
-.guide-nav .cfg-button[disabled] { opacity: 0.4; cursor: not-allowed; }
+.guide-nav .cfg-button[aria-disabled='true'] { opacity: 0.4; cursor: not-allowed; }
 .guide-hint {
   margin: 0;
   font-size: 13px;

@@ -232,7 +232,9 @@ body:not(.jr-intro) #journey { visibility: hidden; transition: visibility var(--
 
 /* ---- mouvement réduit : mêmes étapes, sans déplacement --------------- */
 @media (prefers-reduced-motion: reduce) {
-  .jr-screen,
+  /* écrans : fondu court, aucun glissement (l'écran actif compris) */
+  #journey .jr-screen,
+  #journey .jr-screen.is-active { transition: opacity 0.01s, visibility 0s; }
   .jr-veil::before,
   .jr-veil::after,
   body.jr-intro #cfg-panel,
