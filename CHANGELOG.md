@@ -1493,3 +1493,4 @@ Cadrage : `cadrage/2026-12-02-cadrage-interface.md` (projet EGX), direction « L
 - Découpe sans changement visuel : `configurator.js` → `icons.js`, `odometer.js`, `impactPanel.js`, `resultScreens.js` ; `configurator.css` → `impact.css`, `result.css` (importés juste après, ordre de cascade gardé). Plus aucun fichier > 300 lignes ni fonction > 40 lignes dans `src/ui`.
 - Relecture : verre recalculé une fois par image au plus (seuil 2 px), scans ignorés pour nos propres filtres, goutte arrêtée si la vitre se masque, `aria-modal` sur le voile H-1.
 - Mesure : lentilles des boutons −3 à −5 % d'images/s (sous le seuil de 10 %), gardées.
+- Parcours B et C : le texte ne sort plus de l'écran sur une fenêtre basse (écran à 150 %) ; B reste posé sur la ligne d'eau quand il tient, C est centré dans l'eau.

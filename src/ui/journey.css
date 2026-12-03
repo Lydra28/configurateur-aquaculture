@@ -87,20 +87,31 @@
 .jr-screen[data-step='accueil'] { top: 5vh; left: var(--jr-gutter); max-width: min(1100px, 100vw - 2 * var(--jr-gutter)); }
 /* tout l'accueil tient dans la bande de ciel : titre sur une ligne */
 .jr-screen[data-step='accueil'] .jr-lead { max-width: 640px; margin-bottom: 24px; }
-/* B : centré, posé juste au-dessus de la ligne d'eau */
-.jr-screen[data-step='surface'] {
-  left: 50%;
-  bottom: calc(100vh - var(--jr-waterline) + 32px);
-  transform: translate(-50%, 16px);
-  text-align: center;
-}
-.jr-screen[data-step='surface'].is-active { transform: translate(-50%, 0); }
-/* C : le texte descend à travers la ligne d'eau */
+/* B et C : colonne centrée. « safe » : si le texte ne tient pas dans sa
+   bande (fenêtre basse, écran à 150 %), il déborde vers le bas au lieu de
+   sortir par le haut de l'écran */
+.jr-screen[data-step='surface'],
 .jr-screen[data-step='plongee'] {
   left: 50%;
-  top: calc(var(--jr-waterline) + 12vh);
-  transform: translate(-50%, -24vh);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
+}
+/* B : posé juste au-dessus de la ligne d'eau, dans la bande de ciel */
+.jr-screen[data-step='surface'] {
+  top: 24px;
+  height: calc(var(--jr-waterline) - 56px);
+  justify-content: safe flex-end;
+  transform: translate(-50%, 16px);
+}
+.jr-screen[data-step='surface'].is-active { transform: translate(-50%, 0); }
+/* C : le texte descend à travers la ligne d'eau, centré dans l'eau */
+.jr-screen[data-step='plongee'] {
+  top: var(--jr-waterline);
+  height: calc(100vh - var(--jr-waterline));
+  justify-content: safe center;
+  transform: translate(-50%, -24vh);
 }
 .jr-screen[data-step='plongee'].is-active { transform: translate(-50%, 0); }
 /* D, E : à droite du panneau */
