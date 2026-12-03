@@ -35,9 +35,12 @@ const PROBATION = 6        // secondes d'observation après une remontée
 const FAILED_CLIMB = 20    // redescendre avant ce délai = essai raté
 const WORTHWHILE = 0.93    // un cran doit rendre au moins 7 % du temps d'image
 const SATURATED = 1 / 21   // le dt reçu est borné à 1/20 s : au-delà, on ne mesure plus
+const MEMORY_KEY = 'nemo-quality'
 
 export class AdaptiveResolution {
-  constructor(renderer, composer, split, { warmup = 5, maxSamples = 4 } = {}) {
+  /** @param memory stockage (localStorage) où retenir le cran trouvé d'un chargement à l'autre */
+  constructor(renderer, composer, split, { warmup = 5, maxSamples = 4, memory = null } = {}) {
+    this.memory = memory
     this.renderer = renderer
     this.composer = composer
     this.split = split
@@ -49,6 +52,26 @@ export class AdaptiveResolution {
     this.frameTime = 1 / 60 // moyenne glissante du temps d'image
     this._paused = false
     this.rearm()
+    this._recall()
+  }
+
+  /**
+   * Repart du cran trouvé au chargement précédent : sans ça, chaque visite
+   * rejoue ~10 s de saccades en pleine qualité avant de redescendre (mesuré
+   * chez Romain, 03/12/2026). La remontée reste possible si la machine suit.
+   */
+  _recall() {
+    try {
+      const saved = JSON.parse(this.memory?.getItem(MEMORY_KEY) ?? 'null')
+      if (!saved || Math.abs(saved.pixels / this._pixels - 1) > 0.1) return
+      const pr = Math.min(this.max, Math.max(1, Number(saved.pixelRatio)))
+      const samples = [0, 2, 4].includes(saved.samples) ? Math.min(saved.samples, this.maxSamples) : this.samples
+      if (!Number.isFinite(pr)) return
+      this.apply(pr, samples)
+      // ce cran a déjà été trouvé une fois : on ne retente la montée (et son
+      // à-coup de ~150 ms) qu'après une minute d'aisance, pas dix secondes
+      if (pr < this.max || samples < this.maxSamples) this.climbAfter = 3600
+    } catch { /* stockage refusé ou valeur abîmée : on démarre en pleine qualité */ }
   }
 
   /**
@@ -87,6 +110,9 @@ export class AdaptiveResolution {
     this.composer.setPixelRatio(pr)
     this.split.setSize(innerWidth, innerHeight, pr)
     this.split.setSamples(samples)
+    try {
+      this.memory?.setItem(MEMORY_KEY, JSON.stringify({ pixels: this._pixels, pixelRatio: pr, samples }))
+    } catch { /* stockage plein ou refusé : sans gravité */ }
     return true
   }
 

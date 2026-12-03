@@ -1522,3 +1522,9 @@ Cadrage : `cadrage/2026-12-02-cadrage-interface.md` (projet EGX), direction « L
 
 - En surface, on ne voit que le haut de l'image immergée (le reste glisse sous l'écran) : `WaterlineSplit._clipBelow` ne rend plus que cette partie (ciseau sur `rtBelow`, ~70 % de la passe immergée en moins aux écrans A et B). Le ciseau se rouvre au fil de la descente ; au cadrage du décor il est coupé (testé).
 - Mesuré en 2560×1440 : écran d'accueil à ~16 ms par image, contre 18,4 ms avant et 15,5 ms avec le code d'avant la plongée.
+
+## 03/12/2026 — le niveau de qualité est retenu d'un chargement à l'autre (Claude, retour de Romain « j'ai des saccades »)
+
+- Changement transverse. Mesuré dans un vrai Chrome chez Romain (2560×1440 à 150 %, AMD Radeon intégrée) : chaque chargement rejouait ~10 s à ~42 images/s en pleine qualité (1.5/4) avant de se poser à 1.25/2, avec l'ancien code comme avec le nouveau. `AdaptiveResolution` écrit maintenant le cran trouvé dans `localStorage` (`nemo-quality`) et en repart au chargement suivant : 14,5 ms par image dès la 2e seconde. Autre taille d'écran (plus de 10 %), valeur abîmée ou stockage refusé : départ en pleine qualité, comme avant.
+- Après un rechargement, la remontée de qualité n'est retentée qu'après ~1 min d'aisance (à-coup de ~150 ms à chaque essai raté).
+- Reste : la PREMIÈRE visite sur une machine garde ~10 s de saccades ; les changements de cran font un à-coup de 100 à 400 ms (réallocation des cibles).

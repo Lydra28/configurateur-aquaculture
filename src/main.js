@@ -185,7 +185,9 @@ composer.addPass(grading)
 
 // Résolution adaptative : descend quand ça rame vraiment, remonte quand ça
 // respire, ignore l'échauffement et l'onglet masqué — voir le module.
-const resolution = new AdaptiveResolution(renderer, composer, split)
+let qualityMemory = null
+try { qualityMemory = localStorage } catch { /* navigation privée stricte : pas de mémoire */ }
+const resolution = new AdaptiveResolution(renderer, composer, split, { memory: qualityMemory })
 
 /* ------------------------------------------------------------------ */
 /* État                                                                */

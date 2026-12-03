@@ -14,14 +14,14 @@ globalThis.document = { hidden: false }
 
 const { AdaptiveResolution } = await import('../src/render/AdaptiveResolution.js')
 
-function makeResolution() {
+function makeResolution(options) {
   const split = {
     samples: 4,
     setSize() {},
     setSamples(n) { this.samples = n },
   }
   const sink = { setPixelRatio() {} }
-  return new AdaptiveResolution(sink, sink, split)
+  return new AdaptiveResolution(sink, sink, split, options)
 }
 
 const levelOf = (r) => `${r.pixelRatio}/${r.samples}`
@@ -76,6 +76,25 @@ test('machine qui rame franchement : la descente va trois fois plus vite', () =>
   const { changes } = run(r, slow, 30, 5)
   assert.equal(r.pixelRatio, 1)
   assert.ok(changes.at(-1).at - 5 < 8, `fluide après ${(changes.at(-1).at - 5).toFixed(1)} s`)
+})
+
+test('le cran trouvé est retenu pour le chargement suivant ; valeur abîmée ou autre écran : ignorée', () => {
+  const store = new Map()
+  const memory = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }
+  const first = makeResolution({ memory })
+  run(first, (r) => (r.pixelRatio > 1 ? 0.06 : 1 / 60), 30, 5)
+  const again = makeResolution({ memory })
+  assert.equal(levelOf(again), levelOf(first))
+  // au rechargement, pas de tentative de remontée dans les 30 premières secondes
+  assert.equal(run(again, () => 1 / 70, 30, 5).changes.length, 0)
+  store.set('nemo-quality', '{pas du json')
+  assert.equal(levelOf(makeResolution({ memory })), '1.5/4')
+  store.set('nemo-quality', JSON.stringify({ pixels: 1, pixelRatio: 1, samples: 0 }))
+  assert.equal(levelOf(makeResolution({ memory })), '1.5/4')
+  store.set('nemo-quality', JSON.stringify({ pixels: 1707 * 960 * 2.25, pixelRatio: 9, samples: 7 }))
+  assert.equal(levelOf(makeResolution({ memory })), '1.5/4')
+  const refusing = { getItem() { throw new Error('refusé') }, setItem() { throw new Error('refusé') } }
+  assert.equal(levelOf(makeResolution({ memory: refusing })), '1.5/4')
 })
 
 test('machine rapide : la qualité ne bouge pas', () => {
