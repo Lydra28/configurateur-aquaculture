@@ -101,7 +101,8 @@ const reef = new RockReef({ caustics: underwater.caustics, current })
 underwater.group.add(reef.group)
 
 // Forêt de kelp géant : colonnes du fond à la surface, plantées par rapport au regard.
-const kelp = new KelpForest({ current })
+// `?kelp=0` : le kelp d'avant (plant et matière), pour comparer deux onglets côte à côte.
+const kelp = new KelpForest({ current, detailed: new URLSearchParams(location.search).get('kelp') !== '0' })
 underwater.group.add(kelp.group)
 
 const sardines = new Sardines({ count: 520, sheen: underwater.sheen })
@@ -444,7 +445,7 @@ function frame(now) {
   flora.update(elapsed, underwater.lightColor, underwater.ambientColor)
   seagrass.update(elapsed, underwater.lightColor, underwater.ambientColor)
   reef.update(elapsed, underwater.lightColor, underwater.ambientColor)
-  kelp.update(elapsed, underwater.lightColor, underwater.ambientColor)
+  kelp.update(elapsed, underwater.lightColor, underwater.ambientColor, waterVolume.uniforms.uSunApparent.value)
   sardines.update(dt, elapsed, shot.heading)
   mackerel.update(dt, elapsed, shot.heading)
   shark.update(dt, elapsed, shot.heading)

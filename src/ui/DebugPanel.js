@@ -138,6 +138,7 @@ export function createDebugPanel(store, { onReset, grading, resolution, caustics
     k.add(kelp.uniforms.uKelpSway, 'value', 0, 2, 0.05).name('Mouvement')
     k.add(kelp.uniforms.uKelpLean, 'value', 0, 2, 0.05).name('Inclinaison (courant)')
     k.add(kelp, 'glow', 0, 1.5, 0.05).name('Lueur')
+    k.add(kelp.uniforms.uKelpDetail, 'value', 0, 1, 0.05).name('Matière des lames (plant d’avant : ?kelp=0)')
   }
 
   // Flore basse : l'herbier détaillé remplace les touffes de zostère d'origine

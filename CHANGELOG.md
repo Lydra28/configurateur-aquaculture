@@ -1552,3 +1552,11 @@ Cadrage : `cadrage/2026-12-02-cadrage-interface.md` (projet EGX), direction « L
 
 - Essai de brume de distance, de rayons renforcés et de particules en suspension (commits `b51e50e` et `61b8bdc`), annulé par deux `git revert` : Romain garde l'eau d'avant. Première version invisible à taille d'écran, seconde jugée moins bonne que l'existant.
 - Si on y revient : repartir de ces deux commits ; les leçons sont dans `../references/pieges.md`.
+
+## 03/12/2026 — lot « kelp » : matière des lames (Claude, demande de Romain « go kelp »)
+
+- D'après la vidéo de référence « kelp-mouvement-reel-lames » : les lames ne sont plus des aplats lisses. Bord ondulé et un peu déchiqueté (attribut `aSide`, coupe dans le shader, lissée par l'anticrénelage via `alphaToCoverage`), nervure sombre, plis en travers, teinte olive dorée, moins de lumière en bas de la colonne, et contre-jour directionnel : une lame s'allume quand le soleil est derrière elle (`uKelpSun`).
+- Plant plus riche : lames 1,6 fois plus larges, 1,2 fois plus longues, 70 par stipe au lieu de 52.
+- Débrayable : `uKelpDetail` (0 = ancienne matière, curseur « Matière des lames » dans `?debug`) ; `?kelp=0` rend le kelp d'avant, plant compris.
+- Coût mesuré sur RTX 4060, 2560×1440, anticrénelage 4× : passe immergée 3,5–3,7 ms avant, 3,7–4,1 ms après.
+- Limites : non mesuré sur carte intégrée ; sans anticrénelage (cran de qualité le plus bas) le bord des lames est dur ; les colonnes, plus fournies, couvrent davantage la moitié gauche ; état dégradé (kelp bruni, raréfié) non revu à l'œil ; mouvement jugé sur captures.
