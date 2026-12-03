@@ -1475,3 +1475,11 @@ Cadrage : `cadrage/2026-12-02-cadrage-interface.md` (projet EGX), direction « L
 - `src/ui/gauge.js` (nouveau) : jauge à trois paliers coupée à 30 et 60 (seuils d'`impactTier`), couleurs de l'eau éclaircies (`--tier-*-lit`), palier atteint allumé, repère au score exact. Partagée par l'impact et les cartes des fermes réelles.
 - Barres du détail : dégradé d'eau du bleu au vert sur toute la piste.
 - Récap : replié à l'arrivée, s'ouvre vers le bas ; point du curseur recentré sur la barre.
+
+## 03/12/2026 — interface, lot 4 : écrans A → E et H (Claude, branche `ui-configurateur`)
+
+- Voiles du parcours (A → E) et de H teintés abysse au lieu de noir ou violet-nuit.
+- E : le panneau d'impact mis en avant par son fil nacré et un halo d'eau claire, plus par un contour blanc pur.
+- H : « Signer la pétition » en bouton principal (verre plus dense).
+- Tablette : le texte de D et E devient une vitre nacrée. Petit écran hors expérience : fond abysse.
+- Panneaux qui défilent (configurateur, impact, récap) : plus de barre de défilement ; fil nacré dessiné en fond (`--nacre-ring`) pour qu'il reste en place pendant le défilement.

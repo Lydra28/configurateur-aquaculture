@@ -45,6 +45,9 @@
   /* bord nacré (coup de cœur de Romain) : boutons, étiquettes, cartes de choix */
   --nacre: conic-gradient(from 200deg, #7fe7ff, #b9a4ff, #ffd1e8, #a8ffd9, #7fe7ff);
   --nacre-card-width: 1px;
+  /* le même nacré en image de fond, pour les panneaux qui défilent : un
+     fond reste en place quand le contenu défile, un ::before défilait avec */
+  --nacre-ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cdefs%3E%3ClinearGradient id='n' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%237fe7ff'/%3E%3Cstop offset='.3' stop-color='%23b9a4ff'/%3E%3Cstop offset='.55' stop-color='%23ffd1e8'/%3E%3Cstop offset='.8' stop-color='%23a8ffd9'/%3E%3Cstop offset='1' stop-color='%237fe7ff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100%25' height='100%25' rx='28' fill='none' stroke='url(%23n)' stroke-width='2'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
 
   /* rôles repris par tous les écrans (noms d'origine gardés) */
   --surface-panel: rgba(215, 252, 255, 0.07);
@@ -82,6 +85,16 @@
   border: 0;
   text-shadow: var(--glass-text-shadow);
 }
+
+/* panneaux qui peuvent défiler (petit écran) : fil nacré en fond, fixe,
+   et pas de barre de défilement (retour Romain du 2026-12-03 : « inutile et
+   pas belle ») ; la molette, le clavier et le doigt défilent toujours */
+#cfg-panel, #impact-panel, #recap {
+  background: var(--nacre-ring), var(--glass-tint);
+  scrollbar-width: none;
+}
+#cfg-panel::-webkit-scrollbar, #impact-panel::-webkit-scrollbar, #recap::-webkit-scrollbar { display: none; }
+#cfg-panel::before, #impact-panel::before, #recap::before { display: none; }
 
 /* ---- boutons : verre blanc, bord nacré 1 px ---------------------------
    Retours Romain du 2026-12-03 : tous les boutons en verre liquide sur
@@ -126,6 +139,7 @@
    2026-12-03). Limite : dans un panneau qui défile (petit écran), le fil
    défile avec le contenu */
 .cfg-surface::before, .jr-tiers li::before,
+.jr-screen[data-step='role']::before, .jr-screen[data-step='score']::before,
 .cfg-button::before, .gbar-btn::before, .cta-btn::before, .cta-back::before,
 .jr-button::before, .cfg-pill::before, .day-option.is-selected::before {
   content: '';

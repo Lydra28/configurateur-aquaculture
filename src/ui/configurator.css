@@ -24,8 +24,6 @@ body.configurator-active #hud { display: none; }
   color: var(--text-primary);
   font-family: var(--font-base);
   font-weight: 400;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(215, 252, 255, 0.25) transparent;
   z-index: 20;
   transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.5s ease, visibility 0.7s;
 }
@@ -402,7 +400,7 @@ body.screen-result #impact-panel:not(.is-collapsed) .impact-chevron { transform:
   justify-content: center;
   gap: 40px;
   padding: 12px;
-  background: rgba(9, 12, 31, 0.6);
+  background: rgba(0, 29, 47, 0.6); /* voile abysse, comme le parcours */
   opacity: 0;
   visibility: hidden;
   transition: opacity 0.8s ease, visibility 0.8s;
@@ -471,6 +469,9 @@ body.screen-cta .cta-actions { translate: 0 0; }
   cursor: pointer;
 }
 /* matière, couleur, survol : verre blanc des boutons (theme.css) */
+/* la pétition est l'action attendue : verre plus dense, comme le bouton
+   principal du configurateur */
+.cta-actions .cta-btn:first-child { background: var(--glass-white-strong); font-weight: 600; }
 
 /* ---- responsive ------------------------------------------------------ */
 @media (max-width: 900px) {

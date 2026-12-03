@@ -7,7 +7,8 @@
 
 :root {
   --jr-waterline: 33.333vh;
-  --jr-veil: rgba(3, 12, 20, 0.62);
+  /* voiles teintés abysse (theme.css) plutôt que noirs : on reste dans l'eau */
+  --jr-veil: rgba(0, 29, 47, 0.62);
   --jr-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --jr-slow: 1.1s;
   --jr-fast: 0.6s;
@@ -45,7 +46,7 @@
   height: calc(var(--jr-waterline) + 6vh);
   -webkit-mask-image: linear-gradient(to bottom, #000 75%, transparent);
   mask-image: linear-gradient(to bottom, #000 75%, transparent);
-  background: linear-gradient(100deg, rgba(3, 16, 26, 0.7) 0%, rgba(3, 16, 26, 0.25) 45%, rgba(3, 16, 26, 0) 70%);
+  background: linear-gradient(100deg, rgba(0, 29, 47, 0.7) 0%, rgba(0, 29, 47, 0.25) 45%, rgba(0, 29, 47, 0) 70%);
 }
 /* B : on regarde depuis la côte — tout est voilé */
 .jr-at-surface .jr-veil::before,
@@ -55,7 +56,7 @@
 .jr-at-plongee .jr-veil::before {
   opacity: 1;
   height: calc(var(--jr-waterline) + 6vh);
-  background: linear-gradient(to bottom, rgba(3, 12, 20, 0.88) 75%, rgba(3, 12, 20, 0));
+  background: linear-gradient(to bottom, rgba(0, 29, 47, 0.88) 75%, rgba(0, 29, 47, 0));
 }
 .jr-at-plongee .jr-veil::after { opacity: 0.15; }
 /* D, E : voile uniforme, le panneau se devine dessous */
@@ -121,21 +122,21 @@
   font-size: clamp(36px, 3.4vw, 64px);
   line-height: 1.05;
   letter-spacing: -0.01em;
-  text-shadow: 0 2px 30px rgba(0, 18, 32, 0.6);
+  text-shadow: 0 2px 30px rgba(0, 29, 47, 0.6);
 }
 .jr-phrase {
   margin: 0 0 16px;
   font-family: var(--font-display);
   font-size: clamp(26px, 2.4vw, 40px);
   line-height: 1.2;
-  text-shadow: 0 2px 24px rgba(0, 18, 32, 0.7);
+  text-shadow: 0 2px 24px rgba(0, 29, 47, 0.7);
 }
 .jr-lead {
   margin: 0 0 32px;
   font-size: 17px;
   line-height: 1.6;
   color: var(--text-secondary);
-  text-shadow: 0 1px 16px rgba(0, 20, 35, 0.85);
+  text-shadow: 0 1px 16px rgba(0, 29, 47, 0.85);
 }
 .jr-note {
   margin: 0 0 32px;
@@ -190,8 +191,14 @@ body.jr-at-score #impact-panel {
   opacity: 1;
   visibility: visible;
   z-index: 26;
-  box-shadow: 0 0 0 1px #fff, 0 0 48px rgba(255, 255, 255, 0.18);
+  /* mis en avant par un halo d'eau claire autour de son fil nacré, plus
+     par un contour blanc pur qui tranchait avec le reste du verre */
+  box-shadow: var(--glass-edge), 0 0 0 4px rgba(127, 231, 255, 0.12), 0 0 56px rgba(127, 231, 255, 0.28);
 }
+
+/* fil nacré (theme.css) seulement quand D et E deviennent une vitre (tablette) */
+.jr-screen[data-step='role']::before,
+.jr-screen[data-step='score']::before { opacity: 0; }
 
 /* ---- après l'introduction : le voile se retire ----------------------- */
 body:not(.jr-intro) #journey { visibility: hidden; transition: visibility var(--jr-slow); }
@@ -199,7 +206,7 @@ body:not(.jr-intro) #journey { visibility: hidden; transition: visibility var(--
 /* ---- petit écran : hors expérience (décision Romain, 2026-12-01) ----- */
 .jr-small-screen { display: none; }
 @media (max-width: 699px), (max-height: 479px) {
-  #journey { pointer-events: auto; visibility: visible; background: #05121c; }
+  #journey { pointer-events: auto; visibility: visible; background: var(--sea-abyss); }
   #journey > :not(.jr-small-screen) { display: none; }
   .jr-small-screen {
     display: grid;
@@ -222,11 +229,18 @@ body:not(.jr-intro) #journey { visibility: hidden; transition: visibility var(--
     width: min(560px, calc(100vw - 48px));
     padding: 32px;
     border-radius: var(--radius-2xl);
-    background: rgba(3, 12, 20, 0.85);
+    /* une vitre comme les autres panneaux, plus teintée : le texte passe
+       par-dessus le configurateur */
+    background: linear-gradient(170deg, rgba(0, 46, 67, 0.72), rgba(0, 29, 47, 0.82));
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-edge), var(--glass-drop);
     transform: translate(-50%, 16px);
   }
   .jr-screen[data-step='role'].is-active,
   .jr-screen[data-step='score'].is-active { transform: translate(-50%, 0); }
+  .jr-screen[data-step='role']::before,
+  .jr-screen[data-step='score']::before { opacity: 1; }
 }
 
 /* ---- mouvement réduit : mêmes étapes, sans déplacement --------------- */
