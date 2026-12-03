@@ -1,6 +1,4 @@
 import * as THREE from 'three'
-import { NOISE_GLSL } from '../shaders/noise.glsl.js'
-import { WATER_SCATTER_GLSL } from '../shaders/waterScatter.glsl.js'
 
 /**
  * Compositeur « ligne de flottaison ».
@@ -34,8 +32,6 @@ void main() {
 const FRAG = /* glsl */ `
 precision highp float;
 #define PROFILE_N 128
-${NOISE_GLSL}
-${WATER_SCATTER_GLSL}
 
 uniform sampler2D tAbove;
 uniform sampler2D tBelow;
@@ -51,12 +47,6 @@ uniform float uAboveMargin; // marge rendue SOUS la ligne moyenne par la caméra
 uniform float uAboveRigid;  // 1 = monde émergé découpé par la houle ; 0 = étiré (ancien)
 uniform float uAboveSpan;   // part d'écran couverte par la texture émergée (bande + marge + ciel de la plongée)
 uniform float uDive;        // plongée du parcours : part d'écran dont la ligne est descendue (0 = décor)
-uniform sampler2D tBelowDepth;
-uniform mat4  uBelowInvProj;  // caméra immergée : projection inverse
-uniform mat4  uBelowCamWorld; // et sa matrice monde, pour retrouver le rayon de vue
-uniform vec3  uSunApparent;   // direction apparente du soleil sous l'eau
-uniform vec3  uScatterColor;  // lumière du soleil filtrée par l'eau
-uniform vec3  uScatter;       // x = lueur, y = rayons, z = 1 / distance du voile ; x = y = 0 : coupé
 uniform float uGlareCap;   // luminance maximale laissée au ciel et à la mer (0 = pas de plafond)
 uniform vec3  uGlare;       // x = force (0 = brut), y = genou, z = plage au-dessus du genou
 
@@ -118,21 +108,7 @@ void main() {
     // Monde immergé : étiré jusqu'à la ligne, le haut des filets suit la houle.
     // (plongée : l'image descend sans s'écraser, on n'en voit que le haut)
     float vb = (uvBelow.y + uDive) / max(line + uDive, 1e-3);
-    color = texture(tBelow, vec2(uvBelow.x, vb)).rgb;
-    // Voile lumineux : l'eau entre l'œil et un objet diffuse aussi le soleil.
-    // Plus l'objet est loin, plus la lueur et les rayons passent DEVANT lui —
-    // sans ça ils restent peints sur le fond et l'eau se lit comme de l'air.
-    if (uScatter.x + uScatter.y > 0.0) {
-      float z = texture(tBelowDepth, vec2(uvBelow.x, vb)).r;
-      if (z < 1.0) { // le fond d'eau porte déjà toute sa lumière
-        vec4 p = uBelowInvProj * vec4(vec3(uvBelow.x, vb, z) * 2.0 - 1.0, 1.0);
-        vec3 view = p.xyz / p.w;
-        float veil = 1.0 - exp(-length(view) * uScatter.z);
-        vec2 s = sunScatter(normalize(mat3(uBelowCamWorld) * view), uSunApparent, uTime);
-        color += uScatterColor * (uScatter.x * s.x + uScatter.y * s.y) * veil;
-      }
-    }
-    color *= uBelowGain;
+    color = texture(tBelow, vec2(uvBelow.x, vb)).rgb * uBelowGain;
     // La lumière entre par la surface : sans le plafond de vagues (retiré),
     // c'est ce dégradé qui dit « on est juste sous l'eau ».
     float depthBelow = clamp((line - vUv.y) / max(line + uDive, 1e-3), 0.0, 1.0);
@@ -177,9 +153,7 @@ export class WaterlineSplit {
       samples,
     }
     this.rtAbove = new THREE.WebGLRenderTarget(1, 1, options)
-    // La passe immergée garde sa profondeur : le voile lumineux du recollage
-    // a besoin de la distance de chaque objet.
-    this.rtBelow = new THREE.WebGLRenderTarget(1, 1, { ...options, depthTexture: new THREE.DepthTexture(1, 1) })
+    this.rtBelow = new THREE.WebGLRenderTarget(1, 1, options)
 
     this.profileSize = 128
     this.profile = new Float32Array(this.profileSize)
@@ -198,12 +172,6 @@ export class WaterlineSplit {
       uDive: { value: 0 },
       uGlare: { value: new THREE.Vector3(1, 0.5, 0.7) },
       uGlareCap: { value: 20 },
-      tBelowDepth: { value: this.rtBelow.depthTexture },
-      uBelowInvProj: { value: new THREE.Matrix4() },
-      uBelowCamWorld: { value: new THREE.Matrix4() },
-      uSunApparent: { value: new THREE.Vector3(0, 1, 0) },
-      uScatterColor: { value: new THREE.Color(1, 1, 1) },
-      uScatter: { value: new THREE.Vector3(0, 0, 1 / 30) },
     }
 
     // Scène minimale que l'EffectComposer rend en première passe.
@@ -269,22 +237,6 @@ export class WaterlineSplit {
     this.lift = lift
     this.uniforms.uAboveSpan.value = 1 - this.baseLine + PROFILE_LIMIT + lift
     if (this._size) this.setSize(...this._size)
-  }
-
-  /**
-   * Voile lumineux de l'eau, posé devant les objets selon leur distance.
-   * @param volume le fond d'eau (WaterVolume) : mêmes lueur, rayons et soleil
-   * @param camera la caméra immergée, telle qu'elle vient de rendre
-   */
-  setScatter(volume, camera) {
-    const u = this.uniforms
-    const v = volume.uniforms
-    const veil = Math.min(Math.max(volume.veil, 0), 1)
-    u.uScatter.value.set(v.uGlow.value * veil, v.uRays.value * veil, 1 / Math.max(volume.veilDistance, 1))
-    u.uScatterColor.value.copy(v.uGlowColor.value)
-    u.uSunApparent.value.copy(v.uSunApparent.value)
-    u.uBelowInvProj.value.copy(camera.projectionMatrixInverse)
-    u.uBelowCamWorld.value.copy(camera.matrixWorld)
   }
 
   get samples() { return this.rtBelow.samples }

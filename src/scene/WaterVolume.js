@@ -1,6 +1,5 @@
 import * as THREE from 'three'
 import { NOISE_GLSL } from '../shaders/noise.glsl.js'
-import { WATER_SCATTER_GLSL } from '../shaders/waterScatter.glsl.js'
 import { Underwater } from './Underwater.js'
 import { clamp } from '../core/math.js'
 
@@ -35,7 +34,6 @@ void main() {
 const FRAG = /* glsl */ `
 precision highp float;
 ${NOISE_GLSL}
-${WATER_SCATTER_GLSL}
 
 uniform vec3  uWaterColor;  // teinte du large = couleur du brouillard
 uniform vec3  uGlowColor;   // lumière du soleil filtrée par quelques mètres d'eau
@@ -57,8 +55,27 @@ void main() {
   // raccorde.
   vec3 color = uWaterColor * (1.0 + uLift * smoothstep(0.0, 0.62, up));
 
-  vec2 scatter = sunScatter(dir, uSunApparent, uTime);
-  color += uGlowColor * (uGlow * scatter.x + uRays * scatter.y);
+  float mu = max(dot(dir, uSunApparent), 0.0);
+  // Un cœur serré + une nappe large : le soleil reste au-dessus du cadre, on
+  // n'en voit que ce qui descend.
+  float glow = pow(mu, 5.0) * 0.55 + pow(mu, 36.0);
+
+  // Rayons : du bruit selon l'ANGLE autour de la direction du soleil, donc des
+  // stries qui en rayonnent. Le bruit est lu sur un CERCLE (cos, sin) : pas de
+  // couture là où l'angle reboucle. Le 1e-4 évite un vecteur nul si le soleil
+  // apparent était à la verticale.
+  vec3 down = normalize(vec3(1e-4, -1.0, 0.0) + uSunApparent * uSunApparent.y);
+  vec3 side = cross(down, uSunApparent);
+  vec2 around = normalize(vec2(dot(dir, side), dot(dir, down)) + 1e-5);
+  float wide = 0.5 + 0.5 * noised(around * 9.0 + uTime * 0.07).x;
+  float fine = 0.5 + 0.5 * noised(around * 31.0 + 7.0 - uTime * 0.11).x;
+  float rays = smoothstep(0.42, 0.85, wide) * (0.45 + 0.55 * fine) * pow(mu, 3.0);
+
+  // Lueur et rayons s'éteignent AVANT l'horizon : dessous, le fond doit être
+  // exactement la teinte du brouillard, sinon le bord lointain du sol (fondu
+  // dans cette teinte) se découpe en un trait sur une eau plus claire.
+  float aboveHorizon = smoothstep(0.0, 0.3, dir.y);
+  color += uGlowColor * (uGlow * glow + uRays * rays) * aboveHorizon;
   fragColor = vec4(color, 1.0);
 }
 `
@@ -72,16 +89,7 @@ export class WaterVolume {
     // Réglages (panneau debug « Eau ») : 0 = coupé.
     this.lift = 2
     this.glow = 0.35
-    this.rays = 0.45
-    // Voile lumineux : part de cette lueur et de ces rayons posée DEVANT les
-    // objets, selon leur distance (render/WaterlineSplit.js). 0 = coupé : la
-    // lumière reste derrière tout, comme un décor peint.
-    // 1 = un objet très lointain porte autant de lumière que l'eau derrière
-    // lui ; au-delà il ressortirait plus clair que le fond (borné dans setScatter).
-    this.veil = 1
-    this.veilDistance = 20 // mètres pour que le voile soit installé aux deux tiers
-    // Lumière du soleil qui arrive dans l'eau, 0 à 1 (nuit ou eau chargée = 0).
-    this.light = 0
+    this.rays = 0.3
 
     this.uniforms = {
       uWaterColor: { value: waterColor },
@@ -143,7 +151,6 @@ export class WaterVolume {
     // La nuit, il ne reste qu'un reste de dégradé, ni lueur ni rayons.
     const clear = Math.pow(this._clarity, 1.5)
     const day = clamp(this._sunElevation / 8, 0, 1)
-    this.light = clear * day
     u.uLift.value = this.lift * clear * (0.2 + 0.8 * day)
     u.uGlow.value = this.glow * clear * day
     u.uRays.value = this.rays * clear * day

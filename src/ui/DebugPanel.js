@@ -7,7 +7,7 @@ import { WEEKS_PER_YEAR, DEFAULT_CONFIG, DEFAULT_TIMELINE } from '../state/ecosy
  * Se masque avec la touche H, et ne s'ouvre pas du tout si l'URL ne porte
  * pas `?debug` — la prod n'a pas à embarquer un panneau replié.
  */
-export function createDebugPanel(store, { onReset, grading, resolution, caustics, rockDetail, floor, sheen, kelp, life, farm, ocean, shafts, waterVolume, motes, underwater, flora, seagrass, schools, reef } = {}) {
+export function createDebugPanel(store, { onReset, grading, resolution, caustics, rockDetail, floor, sheen, kelp, life, farm, ocean, shafts, waterVolume, underwater, flora, seagrass, schools, reef } = {}) {
   if (!new URLSearchParams(location.search).has('debug')) return null
 
   const gui = new GUI({ title: 'NEMO — écosystème' })
@@ -101,9 +101,6 @@ export function createDebugPanel(store, { onReset, grading, resolution, caustics
     w.add(waterVolume, 'lift', 0, 3, 0.05).name('Clarté vers la surface')
     w.add(waterVolume, 'glow', 0, 1, 0.01).name('Lueur du soleil')
     w.add(waterVolume, 'rays', 0, 1, 0.01).name('Rayons')
-    w.add(waterVolume, 'veil', 0, 1, 0.05).name('Voile lumineux (devant les objets)')
-    w.add(waterVolume, 'veilDistance', 5, 80, 1).name('Distance du voile (m)')
-    if (motes) w.add(motes, 'amount', 0, 3, 0.05).name('Particules en suspension')
   }
 
   // Roches : détail de matière greffé (grain, strates, assise, relief) —
