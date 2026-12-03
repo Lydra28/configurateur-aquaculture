@@ -1547,3 +1547,11 @@ Cadrage : `cadrage/2026-12-02-cadrage-interface.md` (projet EGX), direction « L
 - Le soleil de la journée apparaissait comme une tache blanche carrée : son disque sortait à des centaines de fois le blanc (l'adoucissement de l'éblouissement est relâché en plein jour) et le halo, au noyau tronqué, l'étalait en carré. `WaterlineSplit` plafonne maintenant la luminance du monde émergé à 20 (`uGlareCap`, 0 = coupé) : halo rond.
 - Soir, matin et nuit : ciel identique avec et sans plafond (écart maximal 1/255, mesuré sur l'écran d'accueil).
 - Limite : sous un plafond de ~14 le disque se lit ovale (il est en haut d'un champ très ouvert) ; 20 laisse le halo l'arrondir. Reflets de la mer en plein jour non comparés (la mer bouge entre deux captures).
+
+## 03/12/2026 — lot « eau » : voile lumineux et particules (Claude, demande de Romain « go eau »)
+
+- Voile lumineux : la lueur et les rayons du soleil ne restent plus peints sur le fond d'eau, une part passe DEVANT les objets selon leur distance (cages, kelp lointain, bancs). La passe immergée garde sa profondeur (`DepthTexture` sur `rtBelow`), le recollage la lit (`WaterlineSplit.setScatter`). Même formule que le fond : `src/shaders/waterScatter.glsl.js`. Réglages `waterVolume.veil` (0 à 1, 0 = coupé) et `veilDistance` (20 m).
+- Particules en suspension : `src/scene/WaterMotes.js`, 900 points fins qui dérivent et brillent à contre-jour ; s'éteignent la nuit et en eau chargée (`waterVolume.light`). Distinctes de la neige marine, qui dit la santé du milieu.
+- Rayons du fond d'eau : 0,3 → 0,45.
+- Comparer : `?eau=0` rend l'image d'avant (voile et particules coupés, rayons à 0,3). Curseurs dans `?debug`, dossier « Eau ».
+- Limites : méduses, bulles et rais n'écrivent pas de profondeur, ils prennent le voile de ce qui est derrière eux ; coût non mesuré sur carte intégrée (rien de mesurable sur la RTX) et la profondeur reste allouée même avec `?eau=0` ; les cages pâlissent côté soleil en journée, à juger.

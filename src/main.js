@@ -35,6 +35,7 @@ import { composeImpact } from './state/impact.js'
 import { DayDirector } from './state/dayCycle.js'
 import { SurfaceDive, DIVE_LIFT } from './camera/SurfaceDive.js'
 import { FramePacer } from './render/FramePacer.js'
+import { WaterMotes } from './scene/WaterMotes.js'
 import { createDebugPanel } from './ui/DebugPanel.js'
 import { mountConfigurator } from './ui/configurator.js'
 import { mountDayPicker } from './ui/dayPicker.js'
@@ -80,6 +81,12 @@ scene.add(underwater.group)
 // L'eau elle-même : dégradé vers la surface, lueur et rayons du soleil.
 const waterVolume = new WaterVolume(underwater.waterColor)
 underwater.group.add(waterVolume.mesh) // hérite du masquage par passe
+// Particules en suspension (plancton, poussières) : l'eau a de la matière.
+const motes = new WaterMotes()
+underwater.group.add(motes.points)
+// `?eau=0` : l'eau d'avant (ni voile lumineux ni particules), pour comparer
+// deux onglets côte à côte.
+if (new URLSearchParams(location.search).get('eau') === '0') { waterVolume.veil = 0; waterVolume.rays = 0.3; motes.amount = 0 }
 // Essai « rendu réaliste » : rien n'est créé sans `?pbr` dans l'URL.
 const pbrEnvironment = PBR_TRIAL ? new UnderwaterEnvironment(renderer) : null
 
@@ -311,7 +318,7 @@ store.subscribe((state) => {
   applyImpact(scenarioDirector.active ? mergeScenario(scenarioDirector._current) : state)
 })
 
-const panel = createDebugPanel(store, { grading, resolution, caustics: underwater.caustics, rockDetail: rocks.detail, floor: underwater.floorUniforms, sheen: underwater.sheen, kelp, farm, ocean, shafts, waterVolume, underwater, flora, seagrass, reef,
+const panel = createDebugPanel(store, { grading, resolution, caustics: underwater.caustics, rockDetail: rocks.detail, floor: underwater.floorUniforms, sheen: underwater.sheen, kelp, farm, ocean, shafts, waterVolume, motes, underwater, flora, seagrass, reef,
   life: { 'Banc de maquereaux': mackerel.mesh, Requin: shark.group, 'Méduses': jellyfish.group },
   schools: [sardines, mackerel],
 })
@@ -440,6 +447,11 @@ function frame(now) {
   surfaceTrial?.update(sky, skyChanged)
   underwater.update(elapsed, shot.below, sky, resolution.pixelRatio)
   waterVolume.update(elapsed, sky)
+  // la matrice monde n'est recalculée qu'au rendu : sans ça le voile aurait
+  // une image de retard sur le fond dès que le regard bouge
+  shot.below.updateMatrixWorld()
+  split.setScatter(waterVolume, shot.below)
+  motes.update(elapsed, shot.below, resolution.pixelRatio, waterVolume.uniforms.uGlowColor.value, waterVolume.uniforms.uSunApparent.value, waterVolume.light)
   pbrEnvironment?.update(scene, underwater, elapsed)
   flora.update(elapsed, underwater.lightColor, underwater.ambientColor)
   seagrass.update(elapsed, underwater.lightColor, underwater.ambientColor)
@@ -513,7 +525,7 @@ window.NEMO = {
   get state() { return store.derived },
   /** Accès direct aux objets de scène — réglage, tests, captures de référence. */
   three: {
-    scene, renderer, sky, ocean, underwater, waterVolume, rocks, flora, seagrass, reef, kelp, sardines, mackerel, shark, jellyfish, fixedLife, demersals, farm, cagedFish, farmWaste, shafts, bubbles,
+    scene, renderer, sky, ocean, underwater, waterVolume, motes, rocks, flora, seagrass, reef, kelp, sardines, mackerel, shark, jellyfish, fixedLife, demersals, farm, cagedFish, farmWaste, shafts, bubbles,
     shot, split, composer, grading, resolution, pacer,
     // Compat : « la caméra » par défaut est celle du monde submergé.
     get camera() { return shot.below },
