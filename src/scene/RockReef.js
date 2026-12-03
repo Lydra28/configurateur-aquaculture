@@ -60,6 +60,7 @@ export class RockReef {
   constructor({ caustics = null, current = { value: new THREE.Vector2(1, 0) } } = {}) {
     this.group = new THREE.Group()
     this.footprints = []
+    this.casters = [] // ombres sur le sable (FloorShadows)
     this.shade = 1 // réglage debug : contraste dessus éclairé / flancs dans l'ombre
     this.glow = 0.45
     this._caustics = caustics
@@ -104,6 +105,8 @@ export class RockReef {
         host: !!spec.life && Math.min(p.s[0], p.s[2]) >= HOST_SIZE, shade: spec.shade ?? 1,
         // le bloc déborde de ses demi-axes (bosses jusqu'à ×1,44)
         footprint: { x: p.x, z: p.z, radius: Math.max(p.s[0], p.s[2]) * 1.4 },
+        // ombre sur le sable : disque moyen du bloc, à la hauteur de son centre
+        caster: { x: p.x, z: p.z, radius: (dummy.scale.x + dummy.scale.z) * 0.5, height: p.s[1] * 0.72 },
       }
     })
   }
@@ -123,6 +126,7 @@ export class RockReef {
     const blocks = [MASSIF, RIGHT, ...far].flatMap((spec) => this._layout(spec, viewAngle, rnd))
     blocks.forEach((block, i) => { block.radiusAt = boulders[i % boulders.length].radiusAt })
     this.footprints = blocks.filter((b) => b.footprint.radius > 2).map((b) => b.footprint)
+    this.casters = blocks.map((b) => b.caster)
 
     const material = createReefMaterial(this.rockUniforms)
     this._caustics?.patch(material)

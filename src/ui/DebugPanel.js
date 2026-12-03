@@ -113,8 +113,13 @@ export function createDebugPanel(store, { onReset, grading, resolution, caustics
 
   // Fond : rides et grain du sable (normale inclinée) — 0 = coupé.
   if (floor) {
-    gui.addFolder('Fond').close()
-      .add(floor.uFloorDetail, 'value', 0, 2, 0.05).name('Relief du sable')
+    const f = gui.addFolder('Fond').close()
+    f.add(floor.uFloorDetail, 'value', 0, 2, 0.05).name('Relief du sable')
+    // Ombres des blocs et des cages sur le sable ; 0 = le sable d'avant.
+    if (underwater?.shadows) {
+      f.add(underwater.shadows, 'strength', 0, 1.5, 0.05).name('Ombres portées')
+      f.add(underwater.shadows, 'contact', 0, 1.5, 0.05).name('Ombre au pied des blocs')
+    }
   }
 
   // Poissons : reflet d'écailles (éclat du flanc tourné vers la lumière) —

@@ -2,8 +2,10 @@ import * as THREE from 'three'
 import { fbm2D } from '../core/valueNoise.js'
 import { NOISE_GLSL } from '../shaders/noise.glsl.js'
 import { CAUSTICS_GLSL } from '../shaders/caustics.glsl.js'
+import { FLOOR_SHADOWS_GLSL } from '../shaders/floorShadows.glsl.js'
 import { CausticLight } from './CausticLight.js'
 import { FishSheen } from './FishSheen.js'
+import { FloorShadows } from './FloorShadows.js'
 import { clamp, lerp } from '../core/math.js'
 
 const FLOOR_SIZE = 900
@@ -56,6 +58,7 @@ const FLOOR_FRAG = /* glsl */ `
 precision highp float;
 ${NOISE_GLSL}
 ${CAUSTICS_GLSL}
+${FLOOR_SHADOWS_GLSL}
 
 uniform vec3  uLivingColor;
 uniform vec3  uDeadColor;
@@ -128,8 +131,12 @@ void main() {
   // L'ambiante porte la visibilité (lumière déjà diffusée par le milieu), le
   // soleil ne fait plus que sculpter le relief.
   vec3 ambient = normalize(max(uWaterColor, vec3(0.001))) * 0.62;
-  vec3 color = albedo * (ambient + uSunColor * diffuse * 1.6);
-  color += uCausticColor * caustic * albedo;
+  // Ombres des blocs et des cages. L'ambiante vient surtout d'en haut (le
+  // disque clair de la surface) : un obstacle en retire donc une bonne part.
+  vec2 shade = floorShadow(vWorldPos.xz);
+  float lit = shade.x * shade.y;
+  vec3 color = albedo * (ambient * mix(1.0, lit, 0.7) + uSunColor * diffuse * 1.6 * lit);
+  color += uCausticColor * caustic * albedo * lit;
 
   // Brouillard sous-marin : c'est lui qui donne la profondeur et qui se
   // referme quand l'eau se charge.
@@ -228,6 +235,8 @@ export class Underwater {
     this.caustics = new CausticLight()
     // Reflet d'écailles des poissons : même lumière filtrée, même clarté.
     this.sheen = new FishSheen()
+    // Ombres des blocs, des roches et des cages sur le sable.
+    this.shadows = new FloorShadows()
 
     // --- Sol ----------------------------------------------------------
     this.floorUniforms = {
@@ -246,6 +255,7 @@ export class Underwater {
       uCausticTime: this.caustics.uniforms.uCausticTime,
       uFloorDetail: { value: 1.5 }, // micro-relief du sable ; 0 = coupé
       uCameraPos: { value: new THREE.Vector3() },
+      ...this.shadows.uniforms,
     }
     this.floor = new THREE.Mesh(
       buildFloorGeometry(),
@@ -505,6 +515,7 @@ export class Underwater {
     this.floorUniforms.uCameraPos.value.copy(camera.position)
     this.floorUniforms.uSunColor.value.copy(this.lightColor)
     this.floorUniforms.uSunDirection.value.copy(sky.sunDirection)
+    this.shadows.update(sky.sunDirection, this._turbidity)
     // Les caustiques sont dessinées par la surface : elles s'effacent avec la
     // profondeur, indépendamment de la turbidité.
     this.caustics.update(elapsed, this._causticBase * Math.exp(-depth / 42), this.lightColor, this.ambientColor)

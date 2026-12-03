@@ -1494,3 +1494,12 @@ Cadrage : `cadrage/2026-12-02-cadrage-interface.md` (projet EGX), direction « L
 - Relecture : verre recalculé une fois par image au plus (seuil 2 px), scans ignorés pour nos propres filtres, goutte arrêtée si la vitre se masque, `aria-modal` sur le voile H-1.
 - Mesure : lentilles des boutons −3 à −5 % d'images/s (sous le seuil de 10 %), gardées.
 - Parcours B et C : le texte ne sort plus de l'écran sur une fenêtre basse (écran à 150 %) ; B reste posé sur la ligne d'eau quand il tient, C est centré dans l'eau.
+
+## 03/12/2026 — ombres sur le sable (Claude, à valider par le groupe)
+
+- `src/scene/FloorShadows.js` (nouveau) : ombre des blocs du récif, des roches d'origine et des cages sur le sable. Chaque obstacle est un disque posé à une hauteur ; son ombre glisse à l'opposé du soleil réfracté, s'élargit et pâlit avec la hauteur. Halo sombre sans direction au pied des blocs posés.
+- Cuites dans une texture 512² (400 m autour de l'œil), refaite seulement quand un obstacle change ou que le soleil a assez bougé ; le sable fait une lecture de texture (`src/shaders/floorShadows.glsl.js`).
+- Les ombres portées s'éteignent la nuit et se dissolvent en eau chargée ; l'ombre d'une cage disparaît avec la cage.
+- Additif et débrayable : panneau debug « Fond », curseurs « Ombres portées » et « Ombre au pied des blocs » (0 = le sable d'avant).
+- Mesuré (1080p, passe immergée, même session) : 7,6 à 8,3 ms sans, 7,9 à 8,2 ms avec ; cuisson 5 ms. La première version (48 disques additionnés par pixel) coûtait 1,5 ms par image : abandonnée.
+- Limites : seul le sable reçoit l'ombre (pas l'herbier, la faune ni les roches entre elles) ; les ombres sont des disques, pas la silhouette exacte ; le kelp ne projette rien.

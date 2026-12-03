@@ -156,6 +156,8 @@ export class Rocks {
     // Emprise au sol de chaque bloc, pour ce qui se plante autour (herbier).
     this.footprints = placements.slice(0, variants.length * perVariant)
       .map((p) => ({ x: p.x, z: p.z, radius: p.scale * 0.75 }))
+    // Ombres sur le sable (FloorShadows) : même disque, à la hauteur du centre du bloc.
+    this.casters = this.footprints.map((f) => ({ ...f, height: f.radius * 0.5 }))
 
     const dummy = new THREE.Object3D()
     variants.forEach((geometry, v) => {

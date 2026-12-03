@@ -6,7 +6,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 
 import { Sky } from './scene/Sky.js'
 import { Ocean } from './scene/Ocean.js'
-import { Underwater, FLOOR_Y } from './scene/Underwater.js'
+import { Underwater, FLOOR_Y, floorHeight } from './scene/Underwater.js'
 import { WaterVolume } from './scene/WaterVolume.js'
 import { PBR_TRIAL, UnderwaterEnvironment, SurfaceTrial } from './render/PbrTrial.js'
 import { Rocks } from './scene/Rocks.js'
@@ -241,6 +241,25 @@ function mergeScenario(scenarioState) {
   merged.algaeHue = clamp(merged.bloom * (1 - 0.4 * base.chemical), 0, 1)
   return merged
 }
+
+const CAGE_SHADOW_DEPTH = -8 // milieu d'une poche de filet, en mètres sous la surface
+
+/**
+ * Ombre des cages sur le sable : un filet plein de poissons laisse passer une
+ * partie de la lumière, d'où l'opacité partielle. Rejoué quand une cage
+ * apparaît ou disparaît.
+ */
+function syncCageShadows() {
+  const frames = farm.getSkirtFrames()
+  if (!frames) return // cap pas encore verrouillé
+  underwater.shadows.set('cages', frames.filter((f) => f.present).map((f) => ({
+    x: f.x, z: f.z, radius: f.radius, opacity: 0.6,
+    // La jupe est étirée pour le cadrage (son sommet dépasse la surface) :
+    // on prend la profondeur d'une vraie cage, mesurée depuis le sable.
+    height: CAGE_SHADOW_DEPTH - (FLOOR_Y + floorHeight(f.x, f.z)),
+  })))
+}
+
 function applyScenario(scenarioState) {
   const cages = scenarioState.cages ?? 3
   // la cage de l'ESPÈCE choisie (préréglage) est la première servie
@@ -249,6 +268,7 @@ function applyScenario(scenarioState) {
   const presence = [false, false, false]
   for (let i = 0; i < cages; i++) presence[order[i]] = true
   farm.setPresence(presence)
+  syncCageShadows()
   cagedFish.setSpecies(scenarioState.species ?? null)
   cagedFish.setDensity(scenarioState.density ?? 0.55)
   farmWaste.setIntensity(scenarioState.waste ?? 0)
@@ -448,6 +468,9 @@ requestAnimationFrame(() => {
   fixedLife.alignToView(shot.heading, shot.below, reef.footprints) // la faune du sable évite les blocs
   seagrass.alignToView(shot.heading, reef.footprints) // l'herbier contourne le récif
   farm.alignToView(shot.heading, shot.below, shot.above)
+  underwater.shadows.set('rocks', rocks.casters)
+  underwater.shadows.set('reef', reef.casters)
+  syncCageShadows()
   frame()
   document.getElementById('loader')?.classList.add('done')
 })
