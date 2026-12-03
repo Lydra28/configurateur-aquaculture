@@ -56,7 +56,9 @@ uniform mat4  uBelowInvProj;  // caméra immergée : projection inverse
 uniform mat4  uBelowCamWorld; // et sa matrice monde, pour retrouver le rayon de vue
 uniform vec3  uSunApparent;   // direction apparente du soleil sous l'eau
 uniform vec3  uScatterColor;  // lumière du soleil filtrée par l'eau
-uniform vec3  uScatter;       // x = lueur, y = rayons, z = 1 / distance du voile ; x = y = 0 : coupé
+uniform vec3  uScatter;       // x = lueur, y = rayons, z = 1 / distance du voile
+uniform vec3  uVeilWater;     // teinte du large (celle du fond d'eau et du brouillard)
+uniform vec2  uVeil;          // x = force du voile (0 = coupé), y = éclaircissement vers la surface
 uniform float uGlareCap;   // luminance maximale laissée au ciel et à la mer (0 = pas de plafond)
 uniform vec3  uGlare;       // x = force (0 = brut), y = genou, z = plage au-dessus du genou
 
@@ -119,17 +121,23 @@ void main() {
     // (plongée : l'image descend sans s'écraser, on n'en voit que le haut)
     float vb = (uvBelow.y + uDive) / max(line + uDive, 1e-3);
     color = texture(tBelow, vec2(uvBelow.x, vb)).rgb;
-    // Voile lumineux : l'eau entre l'œil et un objet diffuse aussi le soleil.
-    // Plus l'objet est loin, plus la lueur et les rayons passent DEVANT lui —
-    // sans ça ils restent peints sur le fond et l'eau se lit comme de l'air.
-    if (uScatter.x + uScatter.y > 0.0) {
+    // Brume de distance : l'eau entre l'œil et un objet le voile et diffuse le
+    // soleil. Plus l'objet est loin, plus il se fond dans l'eau, lueur et
+    // rayons compris — sans ça ils restent peints sur le fond et l'eau se lit
+    // comme de l'air.
+    if (uVeil.x > 0.0) {
       float z = texture(tBelowDepth, vec2(uvBelow.x, vb)).r;
       if (z < 1.0) { // le fond d'eau porte déjà toute sa lumière
         vec4 p = uBelowInvProj * vec4(vec3(uvBelow.x, vb, z) * 2.0 - 1.0, 1.0);
         vec3 view = p.xyz / p.w;
-        float veil = 1.0 - exp(-length(view) * uScatter.z);
-        vec2 s = sunScatter(normalize(mat3(uBelowCamWorld) * view), uSunApparent, uTime);
-        color += uScatterColor * (uScatter.x * s.x + uScatter.y * s.y) * veil;
+        float veil = (1.0 - exp(-length(view) * uScatter.z)) * uVeil.x;
+        // L'objet se dissout dans l'eau qu'on verrait derrière lui dans cette
+        // direction : exactement la couleur du fond (scene/WaterVolume.js).
+        vec3 dir = normalize(mat3(uBelowCamWorld) * view);
+        vec2 s = sunScatter(dir, uSunApparent, uTime);
+        vec3 water = uVeilWater * (1.0 + uVeil.y * smoothstep(0.0, 0.62, clamp(dir.y, 0.0, 1.0)))
+                   + uScatterColor * (uScatter.x * s.x + uScatter.y * s.y);
+        color = mix(color, water, veil);
       }
     }
     color *= uBelowGain;
@@ -204,6 +212,8 @@ export class WaterlineSplit {
       uSunApparent: { value: new THREE.Vector3(0, 1, 0) },
       uScatterColor: { value: new THREE.Color(1, 1, 1) },
       uScatter: { value: new THREE.Vector3(0, 0, 1 / 30) },
+      uVeilWater: { value: new THREE.Color(0, 0, 0) },
+      uVeil: { value: new THREE.Vector2(0, 0) },
     }
 
     // Scène minimale que l'EffectComposer rend en première passe.
@@ -279,8 +289,9 @@ export class WaterlineSplit {
   setScatter(volume, camera) {
     const u = this.uniforms
     const v = volume.uniforms
-    const veil = Math.min(Math.max(volume.veil, 0), 1)
-    u.uScatter.value.set(v.uGlow.value * veil, v.uRays.value * veil, 1 / Math.max(volume.veilDistance, 1))
+    u.uScatter.value.set(v.uGlow.value, v.uRays.value, 1 / Math.max(volume.veilDistance, 1))
+    u.uVeil.value.set(Math.min(Math.max(volume.veil, 0), 1), v.uLift.value)
+    u.uVeilWater.value.copy(v.uWaterColor.value)
     u.uScatterColor.value.copy(v.uGlowColor.value)
     u.uSunApparent.value.copy(v.uSunApparent.value)
     u.uBelowInvProj.value.copy(camera.projectionMatrixInverse)

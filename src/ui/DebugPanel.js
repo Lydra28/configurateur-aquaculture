@@ -101,8 +101,8 @@ export function createDebugPanel(store, { onReset, grading, resolution, caustics
     w.add(waterVolume, 'lift', 0, 3, 0.05).name('Clarté vers la surface')
     w.add(waterVolume, 'glow', 0, 1, 0.01).name('Lueur du soleil')
     w.add(waterVolume, 'rays', 0, 1, 0.01).name('Rayons')
-    w.add(waterVolume, 'veil', 0, 1, 0.05).name('Voile lumineux (devant les objets)')
-    w.add(waterVolume, 'veilDistance', 5, 80, 1).name('Distance du voile (m)')
+    w.add(waterVolume, 'veil', 0, 1, 0.05).name('Brume de distance')
+    w.add(waterVolume, 'veilDistance', 20, 600, 5).name('Distance de la brume')
     if (motes) w.add(motes, 'amount', 0, 3, 0.05).name('Particules en suspension')
   }
 

@@ -117,7 +117,7 @@ export class WaterMotes {
    */
   update(elapsed, camera, pixelRatio, glowColor, sunApparent, daylight) {
     const u = this.uniforms
-    u.uOpacity.value = 1.3 * this.amount * clamp(daylight, 0, 1)
+    u.uOpacity.value = 2.6 * this.amount * clamp(daylight, 0, 1)
     u.uTime.value = elapsed // même invisible : pas de saut de dérive au retour du jour
     this.points.visible = u.uOpacity.value > 0.004
     if (!this.points.visible) return

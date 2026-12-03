@@ -1555,3 +1555,10 @@ Cadrage : `cadrage/2026-12-02-cadrage-interface.md` (projet EGX), direction « L
 - Rayons du fond d'eau : 0,3 → 0,45.
 - Comparer : `?eau=0` rend l'image d'avant (voile et particules coupés, rayons à 0,3). Curseurs dans `?debug`, dossier « Eau ».
 - Limites : méduses, bulles et rais n'écrivent pas de profondeur, ils prennent le voile de ce qui est derrière eux ; coût non mesuré sur carte intégrée (rien de mesurable sur la RTX) et la profondeur reste allouée même avec `?eau=0` ; les cages pâlissent côté soleil en journée, à juger.
+
+## 03/12/2026 — lot « eau », 2e passe : effet rendu visible (Claude, retour de Romain « aucune différence »)
+
+- La première version (lueur ajoutée devant les objets, plafonnée) ne se voyait qu'au zoom. Remplacée par une vraie brume de distance : chaque objet se dissout dans l'eau qu'on verrait derrière lui (teinte du large, éclaircissement vers la surface, lueur et rayons), `mix` au lieu d'un ajout. `veilDistance` 220 en unités de scène : la scène est à grande échelle, à 40 tout le premier plan disparaissait.
+- Rayons du fond 0,45 → 0,7 ; rais 3D (`shafts.gain`) 0,35 → 0,7 ; particules deux fois plus présentes.
+- `?eau=0` remet aussi les rais 3D à 0,35.
+- Limites : la brume ne dépend pas de l'heure (la nuit le lointain s'efface aussi) ; méduses, bulles et rais ne sont pas voilés (pas de profondeur) ; une eau saine paraît moins limpide qu'avant, à confronter au récit du score (eau trouble = milieu dégradé).
