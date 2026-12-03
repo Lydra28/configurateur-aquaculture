@@ -1563,6 +1563,6 @@ Cadrage : `cadrage/2026-12-02-cadrage-interface.md` (projet EGX), direction « L
 
 ## 03/12/2026 — requin agrandi (Claude, demande de Romain)
 
-- `LENGTH` du requin : 7,5 → 11 (`src/scene/Shark.js`). Il paraissait petit à côté du kelp étoffé. Taille choisie sur planche à 100 % (7,5 / 11 / 14) ; 14 jugé trop massif près du kelp.
+- `LENGTH` du requin : 7,5 → 15 (`src/scene/Shark.js`). Il paraissait petit à côté du kelp étoffé. Essai à 11 : Romain ne voyait aucune différence, doublé donc.
 - Retour arrière : remettre 7,5. Trajet, profondeur et vitesse inchangés.
 - Non vérifié : requin vu seulement sur captures figées (deux points de sa boucle), pas en mouvement ni en plongée.

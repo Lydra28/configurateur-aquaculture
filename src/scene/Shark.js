@@ -20,7 +20,7 @@ import { clamp, lerp } from '../core/math.js'
  * jusqu'à disparaître ; l'oxygène règle son allure.
  */
 
-const LENGTH = 11 // mètres, stylisé (7,5 avant : petit à côté du kelp étoffé, Romain 03/12/2026)
+const LENGTH = 15 // mètres, stylisé (7,5 puis 11 avant : petit à côté du kelp étoffé, Romain 03/12/2026)
 
 // [x, demi-hauteur, demi-largeur] — museau en +X, longueur 1
 const STATIONS = [
