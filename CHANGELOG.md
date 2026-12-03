@@ -1547,3 +1547,8 @@ Cadrage : `cadrage/2026-12-02-cadrage-interface.md` (projet EGX), direction « L
 - Le soleil de la journée apparaissait comme une tache blanche carrée : son disque sortait à des centaines de fois le blanc (l'adoucissement de l'éblouissement est relâché en plein jour) et le halo, au noyau tronqué, l'étalait en carré. `WaterlineSplit` plafonne maintenant la luminance du monde émergé à 20 (`uGlareCap`, 0 = coupé) : halo rond.
 - Soir, matin et nuit : ciel identique avec et sans plafond (écart maximal 1/255, mesuré sur l'écran d'accueil).
 - Limite : sous un plafond de ~14 le disque se lit ovale (il est en haut d'un champ très ouvert) ; 20 laisse le halo l'arrondir. Reflets de la mer en plein jour non comparés (la mer bouge entre deux captures).
+
+## 03/12/2026 — lot « eau » abandonné (décision de Romain)
+
+- Essai de brume de distance, de rayons renforcés et de particules en suspension (commits `b51e50e` et `61b8bdc`), annulé par deux `git revert` : Romain garde l'eau d'avant. Première version invisible à taille d'écran, seconde jugée moins bonne que l'existant.
+- Si on y revient : repartir de ces deux commits ; les leçons sont dans `../references/pieges.md`.
