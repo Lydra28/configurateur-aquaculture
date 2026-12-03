@@ -3,6 +3,7 @@ import { PRESETS, projectCriteria, impactTier } from '../state/scenario.js'
 import { mountLiquidGlass } from './liquidGlass.js'
 import { gaugeMarkup, paintGauge } from './gauge.js'
 import { stackUnder } from './resultLayout.js'
+import './inputModality.js'
 
 /**
  * UI de l'ÉCRAN F — le panneau de configuration et le panneau impact,

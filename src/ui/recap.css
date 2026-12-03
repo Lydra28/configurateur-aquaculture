@@ -33,7 +33,6 @@ body.screen-result:not(.screen-cta) #recap { opacity: 1; visibility: visible; tr
   font: 14px/20px var(--font-base);
   cursor: pointer;
 }
-.recap-header:focus-visible { outline: 2px solid var(--border-strong); outline-offset: -4px; border-radius: var(--radius-2xl); }
 .recap-chevron { transition: transform 0.3s ease; }
 /* le récap s'ouvre vers le BAS (sous l'impact) : chevron vers le bas replié */
 #recap:not(.is-collapsed) .recap-chevron { transform: rotate(180deg); }

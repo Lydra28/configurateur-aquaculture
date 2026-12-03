@@ -113,7 +113,6 @@ body.screen-result #cfg-panel {
   background: var(--surface-selected);
   box-shadow: var(--glass-inset-edge), inset 0 0 0 1px var(--border-strong);
 }
-.cfg-card:focus-visible { outline: 2px solid var(--sea-foam); outline-offset: 2px; }
 
 /* zones de hauteur FIXE (titre 2 lignes, sous-titre 2 lignes) : les textes
    des trois fermes s'étalent sur 1 ou 2 lignes selon leur longueur — sans
@@ -158,7 +157,6 @@ body.screen-result #cfg-panel {
   background: var(--surface-selected);
   box-shadow: var(--glass-inset-edge), inset 0 0 0 1px var(--border-strong);
 }
-.cfg-option:focus-visible { outline: 2px solid var(--sea-foam); outline-offset: 2px; }
 
 .cfg-option-label { font-size: 15px; line-height: 20px; margin: 0; }
 .cfg-option-help { font-size: 13px; line-height: 18px; color: var(--text-secondary); margin: 2px 0 0; }
@@ -194,7 +192,6 @@ body.screen-result #cfg-panel {
   cursor: pointer;
 }
 #impact-panel:not(.is-collapsed) .impact-header { padding: 24px 48px 0; }
-.impact-header:focus-visible { outline: 2px solid var(--sea-foam); outline-offset: -4px; border-radius: var(--radius-2xl); }
 
 .impact-header-left { display: flex; align-items: center; gap: 20px; text-align: left; }
 /* le texte du composant dépliable se lit comme cliquable : plus gros,

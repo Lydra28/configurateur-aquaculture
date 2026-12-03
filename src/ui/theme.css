@@ -126,13 +126,22 @@
   text-align: center;
   cursor: pointer;
 }
-/* focus : même voile qu'au survol, sans anneau. Le parcours donne le focus
-   au bouton à chaque étape : un anneau faisait un double bord à la souris */
-.cfg-button:hover, .gbar-btn:hover, .cta-btn:hover, .cta-back:hover, .jr-button:hover,
-.cfg-button:focus-visible, .gbar-btn:focus-visible, .cta-btn:focus-visible,
-.cta-back:focus-visible, .jr-button:focus-visible {
+.cfg-button:hover, .gbar-btn:hover, .cta-btn:hover, .cta-back:hover, .jr-button:hover {
   box-shadow: var(--glass-white-edge), var(--glass-drop-small), inset 0 0 0 999px rgba(255, 255, 255, 0.3);
-  outline: none;
+}
+
+/* focus : anneau d'écume, au clavier SEULEMENT (inputModality.js). Le
+   parcours donne le focus au bouton suivant après un clic : à la souris,
+   l'anneau faisait un double bord autour du bouton */
+:focus-visible { outline: none; }
+[data-input='keyboard'] :focus-visible {
+  outline: 2px solid var(--sea-foam);
+  outline-offset: 3px;
+}
+/* en-têtes pliables collés au bord du panneau : anneau à l'intérieur */
+[data-input='keyboard'] :is(.impact-header, .recap-header):focus-visible {
+  outline-offset: -4px;
+  border-radius: var(--radius-2xl);
 }
 .cfg-button:active, .gbar-btn:active, .cta-btn:active, .jr-button:active { transform: scale(0.98); }
 .cfg-button.primary { background: var(--glass-white-strong); font-weight: 600; }
