@@ -34,6 +34,7 @@ import { ScenarioDirector, resolveScenario, PRESETS } from './state/scenario.js'
 import { composeImpact } from './state/impact.js'
 import { DayDirector } from './state/dayCycle.js'
 import { SurfaceDive, DIVE_LIFT } from './camera/SurfaceDive.js'
+import { FramePacer } from './render/FramePacer.js'
 import { createDebugPanel } from './ui/DebugPanel.js'
 import { mountConfigurator } from './ui/configurator.js'
 import { mountDayPicker } from './ui/dayPicker.js'
@@ -342,6 +343,7 @@ function updateInterface(dt) {
 /* ------------------------------------------------------------------ */
 
 const clock = new THREE.Clock()
+const pacer = new FramePacer()
 let elapsed = 0
 let shaftsOn = false // shafts.update décide ; les passes masquent puis restaurent
 const underwaterFog = new THREE.FogExp2(0x0a2b33, 0.012)
@@ -422,7 +424,9 @@ function renderBelow() {
   renderer.render(scene, shot.below)
 }
 
-function frame() {
+function frame(now) {
+  // ~60 images/s sur un diviseur fixe de la fréquence de l'écran (render/FramePacer.js)
+  if (!pacer.tick(now)) { requestAnimationFrame(frame); return }
   const dt = Math.min(clock.getDelta(), 1 / 20)
   elapsed += dt
 
@@ -497,7 +501,7 @@ requestAnimationFrame(() => {
   underwater.shadows.set('rocks', rocks.casters)
   underwater.shadows.set('reef', reef.casters)
   syncCageShadows()
-  frame()
+  frame(performance.now())
   document.getElementById('loader')?.classList.add('done')
 })
 
@@ -510,7 +514,7 @@ window.NEMO = {
   /** Accès direct aux objets de scène — réglage, tests, captures de référence. */
   three: {
     scene, renderer, sky, ocean, underwater, waterVolume, rocks, flora, seagrass, reef, kelp, sardines, mackerel, shark, jellyfish, fixedLife, demersals, farm, cagedFish, farmWaste, shafts, bubbles,
-    shot, split, composer, grading, resolution,
+    shot, split, composer, grading, resolution, pacer,
     // Compat : « la caméra » par défaut est celle du monde submergé.
     get camera() { return shot.below },
   },

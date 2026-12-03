@@ -1528,3 +1528,11 @@ Cadrage : `cadrage/2026-12-02-cadrage-interface.md` (projet EGX), direction « L
 - Changement transverse. Mesuré dans un vrai Chrome chez Romain (2560×1440 à 150 %, AMD Radeon intégrée) : chaque chargement rejouait ~10 s à ~42 images/s en pleine qualité (1.5/4) avant de se poser à 1.25/2, avec l'ancien code comme avec le nouveau. `AdaptiveResolution` écrit maintenant le cran trouvé dans `localStorage` (`nemo-quality`) et en repart au chargement suivant : 14,5 ms par image dès la 2e seconde. Autre taille d'écran (plus de 10 %), valeur abîmée ou stockage refusé : départ en pleine qualité, comme avant.
 - Après un rechargement, la remontée de qualité n'est retentée qu'après ~1 min d'aisance (à-coup de ~150 ms à chaque essai raté).
 - Reste : la PREMIÈRE visite sur une machine garde ~10 s de saccades ; les changements de cran font un à-coup de 100 à 400 ms (réallocation des cibles).
+
+## 03/12/2026 — rendu calé à ~60 images/s (Claude, demande de Romain)
+
+- Changement transverse. Cause des à-coups trouvée par diagnostic délégué : Chrome rendait sur la Radeon intégrée (~13 ms l'image) sur un écran à 240 Hz ; en roue libre une image durait tantôt 3, tantôt 4 rafraîchissements (46 % de changements de durée). Réglé sur le PC de Romain en passant Chrome sur la RTX (Paramètres Windows → Graphiques) ; dans le code, `src/render/FramePacer.js` rend une image tous les N rafraîchissements, N fixe, le plus grand qui ne passe pas sous 60 images/s (60, 75, 90, 100 Hz : chaque rafraîchissement ; 120, 144, 165 : un sur deux ; 240 : un sur quatre).
+- La période de l'écran est apprise en continu (quantile bas des 60 derniers écarts) : suit un changement d'écran, ignore les écarts parasites et l'onglet masqué.
+- Mesuré dans un vrai Chrome à 240 Hz : 599 images sur 599 à 16,7 ms, 0 % de changement de durée (11 % avec l'ancien code sur la RTX).
+- `AdaptiveResolution` : le cran de qualité n'est mémorisé que s'il tient depuis 10 s (plus à chaque changement), une mémoire sans champ `pixels` est refusée.
+- Limites : `NEMO.three.pacer` exposé pour le diagnostic ; pas mesuré sur la Radeon depuis ce changement (simulé en test seulement), ni sur Firefox / Safari, ni sur un écran autre que 240 Hz.

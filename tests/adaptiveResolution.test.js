@@ -69,7 +69,7 @@ test('même machine avec synchro verticale à 60 Hz (temps d\'image par paliers)
   assert.ok(later.changes.length <= 4, `yo-yo : ${later.changes.length} changements de cran`)
 })
 
-test('machine qui rame franchement : la descente va trois fois plus vite', () => {
+test('machine qui rame franchement : fluide en moins de 8 s, pas 25', () => {
   // 60 ms par image en haut, fluide seulement tout en bas de la définition
   const slow = (r) => (r.pixelRatio > 1 ? 0.06 : 1 / 60)
   const r = makeResolution()
@@ -78,23 +78,37 @@ test('machine qui rame franchement : la descente va trois fois plus vite', () =>
   assert.ok(changes.at(-1).at - 5 < 8, `fluide après ${(changes.at(-1).at - 5).toFixed(1)} s`)
 })
 
-test('le cran trouvé est retenu pour le chargement suivant ; valeur abîmée ou autre écran : ignorée', () => {
+test('le cran tenu 10 s est retenu pour le chargement suivant, pas un cran de passage', () => {
   const store = new Map()
   const memory = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }
   const first = makeResolution({ memory })
-  run(first, (r) => (r.pixelRatio > 1 ? 0.06 : 1 / 60), 30, 5)
+  const slow = (r) => (r.pixelRatio > 1 ? 0.06 : 1 / 60)
+  // 4 s de descente : des crans de passage, rien n'est encore écrit
+  const { elapsed } = run(first, slow, 4, 5)
+  assert.notEqual(levelOf(first), '1.5/4')
+  assert.equal(store.size, 0)
+  run(first, slow, 30, elapsed)
+  assert.equal(JSON.parse(store.get('nemo-quality')).pixelRatio, 1)
   const again = makeResolution({ memory })
   assert.equal(levelOf(again), levelOf(first))
   // au rechargement, pas de tentative de remontée dans les 30 premières secondes
   assert.equal(run(again, () => 1 / 70, 30, 5).changes.length, 0)
-  store.set('nemo-quality', '{pas du json')
-  assert.equal(levelOf(makeResolution({ memory })), '1.5/4')
-  store.set('nemo-quality', JSON.stringify({ pixels: 1, pixelRatio: 1, samples: 0 }))
-  assert.equal(levelOf(makeResolution({ memory })), '1.5/4')
-  store.set('nemo-quality', JSON.stringify({ pixels: 1707 * 960 * 2.25, pixelRatio: 9, samples: 7 }))
-  assert.equal(levelOf(makeResolution({ memory })), '1.5/4')
+})
+
+test('mémoire abîmée, autre écran, champ manquant ou stockage refusé : départ en pleine qualité', () => {
+  const pixels = 1707 * 960 * 1.5 ** 2
+  const recall = (value) => levelOf(makeResolution({ memory: { getItem: () => value, setItem() {} } }))
+  assert.equal(recall(JSON.stringify({ pixels, pixelRatio: 1, samples: 2 })), '1/2') // témoin : une valeur saine est appliquée
+  assert.equal(recall('{pas du json'), '1.5/4')
+  assert.equal(recall(JSON.stringify({ pixels: 1, pixelRatio: 1, samples: 2 })), '1.5/4')
+  assert.equal(recall(JSON.stringify({ pixelRatio: 1, samples: 2 })), '1.5/4')
+  assert.equal(recall(JSON.stringify({ pixels, pixelRatio: 'x', samples: 2 })), '1.5/4')
+  // valeurs hors bornes : écrêtées, pas appliquées telles quelles
+  assert.equal(recall(JSON.stringify({ pixels, pixelRatio: 0.2, samples: 7 })), '1/4')
   const refusing = { getItem() { throw new Error('refusé') }, setItem() { throw new Error('refusé') } }
-  assert.equal(levelOf(makeResolution({ memory: refusing })), '1.5/4')
+  const r = makeResolution({ memory: refusing })
+  assert.equal(levelOf(r), '1.5/4')
+  run(r, () => 1 / 60, 20, 5) // l'écriture refusée ne casse pas la boucle
 })
 
 test('machine rapide : la qualité ne bouge pas', () => {

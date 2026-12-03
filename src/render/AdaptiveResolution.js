@@ -36,6 +36,7 @@ const FAILED_CLIMB = 20    // redescendre avant ce délai = essai raté
 const WORTHWHILE = 0.93    // un cran doit rendre au moins 7 % du temps d'image
 const SATURATED = 1 / 21   // le dt reçu est borné à 1/20 s : au-delà, on ne mesure plus
 const MEMORY_KEY = 'nemo-quality'
+const STABLE = 10          // secondes sans changement avant de retenir un cran
 
 export class AdaptiveResolution {
   /** @param memory stockage (localStorage) où retenir le cran trouvé d'un chargement à l'autre */
@@ -63,7 +64,8 @@ export class AdaptiveResolution {
   _recall() {
     try {
       const saved = JSON.parse(this.memory?.getItem(MEMORY_KEY) ?? 'null')
-      if (!saved || Math.abs(saved.pixels / this._pixels - 1) > 0.1) return
+      // (écrit à l'envers : un champ absent donne NaN, qui doit être refusé)
+      if (!(Math.abs(saved?.pixels / this._pixels - 1) <= 0.1)) return
       const pr = Math.min(this.max, Math.max(1, Number(saved.pixelRatio)))
       const samples = [0, 2, 4].includes(saved.samples) ? Math.min(saved.samples, this.maxSamples) : this.samples
       if (!Number.isFinite(pr)) return
@@ -110,10 +112,23 @@ export class AdaptiveResolution {
     this.composer.setPixelRatio(pr)
     this.split.setSize(innerWidth, innerHeight, pr)
     this.split.setSamples(samples)
-    try {
-      this.memory?.setItem(MEMORY_KEY, JSON.stringify({ pixels: this._pixels, pixelRatio: pr, samples }))
-    } catch { /* stockage plein ou refusé : sans gravité */ }
     return true
+  }
+
+  /**
+   * Retient le cran pour le prochain chargement, seulement s'il tient depuis
+   * STABLE secondes : un cran pris pendant un à-coup passager (compilation,
+   * capture vidéo) ne doit pas dégrader les visites suivantes.
+   */
+  _remember(elapsed) {
+    const level = `${this.pixelRatio}/${this.samples}`
+    if (level !== this._level) { this._level = level; this._levelSince = elapsed }
+    if (level === this._saved || elapsed - this._levelSince < STABLE) return
+    this._saved = level
+    try {
+      const pixels = innerWidth * innerHeight * devicePixelRatio ** 2
+      this.memory?.setItem(MEMORY_KEY, JSON.stringify({ pixels, pixelRatio: this.pixelRatio, samples: this.samples }))
+    } catch { /* stockage plein ou refusé : sans gravité */ }
   }
 
   /** Plafond d'anticrénelage (panneau debug) : immédiat, et la remontée ne le dépasse pas. */
@@ -149,6 +164,7 @@ export class AdaptiveResolution {
       this.fastFrames = 0
       return
     }
+    this._remember(elapsed)
 
     // Moyenne glissante : une image isolée (ramasse-miettes) ne décide de
     // rien, une tendance de ~1 s oui.
