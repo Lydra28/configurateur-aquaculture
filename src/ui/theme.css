@@ -24,9 +24,9 @@
   --tier-fragile-lit: #6fbcc2;
   --tier-degraded-lit: #8fc9a6;
 
-  /* matière verre : teinte « Moyen » choisie par Romain sur planche de
-     trois teintes (2026-12-02) ; titres lisibles, petits textes sous AA */
-  --glass-tint: linear-gradient(170deg, rgba(0, 46, 67, 0.36), rgba(0, 29, 47, 0.46));
+  /* matière verre : teinte « Moyen » (2026-12-02), foncée d'un cran au
+     lot 5 (variante B validée sur planche) : les petits textes passent ~4:1 */
+  --glass-tint: linear-gradient(170deg, rgba(0, 46, 67, 0.48), rgba(0, 29, 47, 0.58));
   --glass-blur: blur(6px) saturate(1.4);
   --glass-edge:
     inset 0 1px 0 rgba(215, 252, 255, 0.5),
@@ -39,7 +39,8 @@
   --glass-white: linear-gradient(170deg, rgba(255, 255, 255, 0.55), rgba(225, 246, 255, 0.4));
   --glass-white-strong: linear-gradient(170deg, rgba(255, 255, 255, 0.82), rgba(235, 250, 255, 0.7));
   --glass-white-edge: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 -1px 0 rgba(0, 29, 47, 0.06);
-  --glass-text-shadow: 0 1px 10px rgba(0, 29, 47, 0.6);
+  /* halo serré + halo large : le serré détache les petits textes du ciel */
+  --glass-text-shadow: 0 0 2px rgba(0, 29, 47, 0.55), 0 1px 10px rgba(0, 29, 47, 0.6);
   /* bloc de verre posé dans le verre (options, cartes) */
   --glass-inset-edge: inset 0 1px 0 rgba(215, 252, 255, 0.18);
   /* bord nacré (coup de cœur de Romain) : boutons, étiquettes, cartes de choix */
@@ -56,8 +57,9 @@
   --border-default: rgba(215, 252, 255, 0.22);
   --border-strong: rgba(215, 252, 255, 0.6);
   --text-primary: var(--sea-foam);
-  --text-secondary: var(--sea-mist);
-  --text-tertiary: rgba(170, 221, 245, 0.8);
+  /* éclaircis au lot 5 (contraste) ; le tertiaire n'est plus transparent */
+  --text-secondary: #c6ecfb;
+  --text-tertiary: var(--sea-mist);
   --radius-md: 16px;
   --radius-2xl: 28px;
   --font-base: 'Instrument Sans', system-ui, sans-serif;
