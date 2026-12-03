@@ -30,6 +30,7 @@
 
 const SLOW = 1 / 54        // au-delà (en moyenne), on perd la fluidité
 const FAST = 1 / 58        // en deçà, il y a de la marge
+const CRAWLING = 1 / 30    // au-delà, ça rame franchement : on descend sans attendre
 const PROBATION = 6        // secondes d'observation après une remontée
 const FAILED_CLIMB = 20    // redescendre avant ce délai = essai raté
 const WORTHWHILE = 0.93    // un cran doit rendre au moins 7 % du temps d'image
@@ -141,7 +142,10 @@ export class AdaptiveResolution {
     }
 
     const onProbation = elapsed - this._climbedAt < PROBATION
-    if (this.slowFrames > (onProbation ? 30 : 90)) {
+    // Sous 30 images/s, 90 images de patience font ~5 s PAR cran : un écran
+    // haute densité restait ~25 s à 16 images/s au démarrage (mesuré le 03/12/2026).
+    const impatient = onProbation || this.frameTime > CRAWLING
+    if (this.slowFrames > (impatient ? 30 : 90)) {
       this._descend(elapsed)
     } else if (this.fastFrames > this.climbAfter && this._failedClimbs < 2 && this.stepUp()) {
       this.fastFrames = 0

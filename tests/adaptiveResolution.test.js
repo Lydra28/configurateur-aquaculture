@@ -69,6 +69,15 @@ test('même machine avec synchro verticale à 60 Hz (temps d\'image par paliers)
   assert.ok(later.changes.length <= 4, `yo-yo : ${later.changes.length} changements de cran`)
 })
 
+test('machine qui rame franchement : la descente va trois fois plus vite', () => {
+  // 60 ms par image en haut, fluide seulement tout en bas de la définition
+  const slow = (r) => (r.pixelRatio > 1 ? 0.06 : 1 / 60)
+  const r = makeResolution()
+  const { changes } = run(r, slow, 30, 5)
+  assert.equal(r.pixelRatio, 1)
+  assert.ok(changes.at(-1).at - 5 < 8, `fluide après ${(changes.at(-1).at - 5).toFixed(1)} s`)
+})
+
 test('machine rapide : la qualité ne bouge pas', () => {
   const r = makeResolution()
   const { changes } = run(r, () => 1 / 120, 120)

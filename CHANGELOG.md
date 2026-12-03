@@ -1512,3 +1512,8 @@ Cadrage : `cadrage/2026-12-02-cadrage-interface.md` (projet EGX), direction « L
 - Parcours : `--jr-waterline` et `--jr-dive` écrites par `applyDive` (main.js) ; le texte de B remonte dans le ciel pour ne pas couvrir les cages, celui de C n'apparaît qu'au dernier tiers de la descente.
 - `prefers-reduced-motion` : pas de descente, la vue change d'un coup.
 - Limites : en surface la passe émergée rend 2,3 fois plus de pixels (surtout du ciel), coût non mesuré ; mouvement jugé sur une suite de captures, pas en vidéo.
+
+## 03/12/2026 — qualité adaptative plus réactive (Claude, retour de Romain « ultra lent »)
+
+- Changement transverse : sous 30 images/s, `AdaptiveResolution` descend un cran toutes les 30 images au lieu de 90. Mesuré en 1920×1080 densité 2 : fluide en ~15 s après le chargement au lieu de ~25 s (dont 5 s d'échauffement ignorées). Au-dessus de 30 images/s, rien ne change.
+- Reste : la vue de surface (écrans A et B) coûte ~3 ms de plus par image que le décor en 2560×1440 (18,4 ms contre 15,5 ms, anticrénelage déjà coupé) : le ciel rendu en plus. Non traité.
