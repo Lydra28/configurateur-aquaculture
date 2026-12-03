@@ -1560,3 +1560,9 @@ Cadrage : `cadrage/2026-12-02-cadrage-interface.md` (projet EGX), direction « L
 - Débrayable : `uKelpDetail` (0 = ancienne matière, curseur « Matière des lames » dans `?debug`) ; `?kelp=0` rend le kelp d'avant, plant compris.
 - Coût mesuré sur RTX 4060, 2560×1440, anticrénelage 4× : passe immergée 3,5–3,7 ms avant, 3,7–4,1 ms après.
 - Limites : non mesuré sur carte intégrée ; sans anticrénelage (cran de qualité le plus bas) le bord des lames est dur ; les colonnes, plus fournies, couvrent davantage la moitié gauche ; état dégradé (kelp bruni, raréfié) non revu à l'œil ; mouvement jugé sur captures.
+
+## 03/12/2026 — requin agrandi (Claude, demande de Romain)
+
+- `LENGTH` du requin : 7,5 → 11 (`src/scene/Shark.js`). Il paraissait petit à côté du kelp étoffé. Taille choisie sur planche à 100 % (7,5 / 11 / 14) ; 14 jugé trop massif près du kelp.
+- Retour arrière : remettre 7,5. Trajet, profondeur et vitesse inchangés.
+- Non vérifié : requin vu seulement sur captures figées (deux points de sa boucle), pas en mouvement ni en plongée.
