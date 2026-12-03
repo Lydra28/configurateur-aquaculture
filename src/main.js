@@ -84,10 +84,9 @@ underwater.group.add(waterVolume.mesh) // hérite du masquage par passe
 // Particules en suspension (plancton, poussières) : l'eau a de la matière.
 const motes = new WaterMotes()
 underwater.group.add(motes.points)
-// `?eau=0` : l'eau d'avant (ni brume de distance ni particules, rayons
-// d'origine), pour comparer deux onglets côte à côte.
-const WATER_BEFORE = new URLSearchParams(location.search).get('eau') === '0'
-if (WATER_BEFORE) { waterVolume.veil = 0; waterVolume.rays = 0.3; motes.amount = 0 }
+// `?eau=0` : l'eau d'avant (ni voile lumineux ni particules), pour comparer
+// deux onglets côte à côte.
+if (new URLSearchParams(location.search).get('eau') === '0') { waterVolume.veil = 0; waterVolume.rays = 0.3; motes.amount = 0 }
 // Essai « rendu réaliste » : rien n'est créé sans `?pbr` dans l'URL.
 const pbrEnvironment = PBR_TRIAL ? new UnderwaterEnvironment(renderer) : null
 
@@ -150,8 +149,6 @@ const farmWaste = new FarmWaste(farm)
 underwater.group.add(farmWaste.group)
 
 const shafts = new LightShafts()
-// Rais deux fois plus présents avec le lot « eau » (0,35 avant).
-if (!WATER_BEFORE) shafts.gain = 0.7
 scene.add(shafts.mesh)
 
 // Dormantes en vue statique (plus de traversée), gardées pour un futur usage

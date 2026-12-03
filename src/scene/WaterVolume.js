@@ -72,15 +72,14 @@ export class WaterVolume {
     // Réglages (panneau debug « Eau ») : 0 = coupé.
     this.lift = 2
     this.glow = 0.35
-    this.rays = 0.7
-    // Brume de distance : un objet lointain se dissout dans l'eau qu'on voit
-    // derrière lui, lueur et rayons compris (render/WaterlineSplit.js).
-    // 0 = coupé : la lumière reste derrière tout, comme un décor peint.
-    // 1 = un objet très lointain disparaît tout à fait dans l'eau.
+    this.rays = 0.45
+    // Voile lumineux : part de cette lueur et de ces rayons posée DEVANT les
+    // objets, selon leur distance (render/WaterlineSplit.js). 0 = coupé : la
+    // lumière reste derrière tout, comme un décor peint.
+    // 1 = un objet très lointain porte autant de lumière que l'eau derrière
+    // lui ; au-delà il ressortirait plus clair que le fond (borné dans setScatter).
     this.veil = 1
-    // Distance (unités de la scène) où la brume est installée aux deux tiers.
-    // La scène est à grande échelle : à 40 même le kelp du premier plan disparaît.
-    this.veilDistance = 220
+    this.veilDistance = 20 // mètres pour que le voile soit installé aux deux tiers
     // Lumière du soleil qui arrive dans l'eau, 0 à 1 (nuit ou eau chargée = 0).
     this.light = 0
 
