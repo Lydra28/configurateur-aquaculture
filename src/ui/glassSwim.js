@@ -95,6 +95,9 @@ export function swim(element, svg, id) {
     const drop = svg.querySelector(`#${id}-drop`)
     const shift = svg.querySelector(`#${id}-swim`)
     if (!drop || !shift) { frame = 0; return }
+    // vitre masquée sous le pointeur (passage G → H-1) : pointerleave peut
+    // ne jamais partir, la goutte se résorbe comme si la souris était sortie
+    if (inside && getComputedStyle(element).visibility === 'hidden') inside = false
     pos.x += (target.x - pos.x) * FOLLOW
     pos.y += (target.y - pos.y) * FOLLOW
     energy *= CALM

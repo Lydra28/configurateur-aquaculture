@@ -100,12 +100,17 @@ function filterMarkup(id, width, height, map, strength) {
 
 function lens(svg, element, index) {
   const id = `nemo-lens-${index}`
-  let size = ''
+  let size = { width: 0, height: 0 }
+  let queued = false
   const update = () => {
+    queued = false
     const width = Math.round(element.offsetWidth)
     const height = Math.round(element.offsetHeight)
-    if (!width || !height || `${width}x${height}` === size) return
-    size = `${width}x${height}`
+    // la carte se recalcule pixel par pixel (≈ 400 000 sur un panneau) :
+    // on ignore les écarts de 2 px qu'un défilement ou une transition produit
+    if (!width || !height) return
+    if (Math.abs(width - size.width) <= 2 && Math.abs(height - size.height) <= 2) return
+    size = { width, height }
     const radius = Math.min(parseFloat(getComputedStyle(element).borderTopLeftRadius) || 0, width / 2, height / 2)
     // petite pièce (sélecteur, paliers) : biseau réduit au tiers de sa hauteur,
     // sinon tout est biseau et le verre devient un flou uniforme
@@ -115,7 +120,10 @@ function lens(svg, element, index) {
     svg.insertAdjacentHTML('beforeend', filterMarkup(id, width, height, displacementMap(width, height, radius, bezel), strength))
     element.style.backdropFilter = `url(#${id}) ${TAIL}`
   }
-  new ResizeObserver(update).observe(element)
+  // un recalcul par image au plus, même si la fenêtre change de taille en continu
+  new ResizeObserver(() => {
+    if (!queued) { queued = true; requestAnimationFrame(update) }
+  }).observe(element)
   update()
   swim(element, svg, id)
 }
@@ -141,8 +149,11 @@ export function mountLiquidGlass() {
   // le parcours, le guide et le récap montent leurs surfaces plus tard, parfois
   // à l'intérieur d'un panneau : on observe tout l'arbre, un scan par image au plus
   let pending = false
-  new MutationObserver(() => {
-    if (pending) return
+  // shortcut: une vitre retirée du DOM garde son filtre et ses écouteurs ;
+  // aucune ne l'est aujourd'hui, revoir si le guide ou le récap se démontent
+  new MutationObserver((mutations) => {
+    // nos propres écritures dans le <svg> des filtres ne demandent pas de scan
+    if (pending || mutations.every((m) => svg.contains(m.target))) return
     pending = true
     requestAnimationFrame(() => { pending = false; scan() })
   }).observe(document.body, { childList: true, subtree: true })

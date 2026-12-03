@@ -2,10 +2,11 @@ import { ICONS } from './icons.js'
 
 /**
  * Écrans G et H-1 (maquettes « screen G » / « screen H-1 ») :
- * « Consulter le score final » replie le configurateur (F→G) — barre
+ * « Consulter le score final » replie le configurateur (F→G) : barre
  * haute avec icône de retour et « Conclure l'expérience » au centre,
- * impact déplié en colonne de gauche (impactPanel.js) ; celui-ci pose le voile d'appel à l'action (H-1),
- * boutons factices en attendant les vraies URLs, Échap pour revenir.
+ * impact déplié en colonne de gauche (impactPanel.js).
+ * « Conclure » pose le voile d'appel à l'action (H-1) ; boutons factices
+ * en attendant les vraies URLs, Échap pour revenir.
  */
 const GBAR_HTML = `
     <button type="button" class="gbar-btn gbar-icon cfg-surface" data-action="back-config"
@@ -34,6 +35,7 @@ export function mountResultScreens(setCollapsed) {
   const veil = document.createElement('div')
   veil.id = 'cta-veil'
   veil.setAttribute('role', 'dialog')
+  veil.setAttribute('aria-modal', 'true')
   veil.setAttribute('aria-label', 'Conclusion de l’expérience')
   veil.innerHTML = VEIL_HTML
   document.body.appendChild(veil)

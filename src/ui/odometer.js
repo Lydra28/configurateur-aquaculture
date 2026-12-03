@@ -1,13 +1,14 @@
+const REEL = '0123456789'.split('').map((d) => `<i>${d}</i>`).join('')
+
 /** Odomètre façon réveil : une colonne 0-9 par chiffre, qui roule. */
 export function odometer(container, value) {
   if (value === null) { container.textContent = '—'; container._odo = null; return }
   const digits = String(value).split('')
   if (!container._odo || container._odo.length !== digits.length) {
+    // une colonne 0-9 par chiffre, un chiffre par ligne (CSS)
     container.innerHTML = digits.map(() =>
-      `<span class="odo-digit"><span class="odo-reel">0123456789</span></span>`).join('')
+      `<span class="odo-digit"><span class="odo-reel">${REEL}</span></span>`).join('')
     container._odo = [...container.querySelectorAll('.odo-reel')]
-    // colonne par chiffre : "0123456789" empilé par le CSS (letter par ligne)
-    container._odo.forEach((reel) => { reel.innerHTML = '0123456789'.split('').map((d) => `<i>${d}</i>`).join('') })
   }
   container._odo.forEach((reel, i) => {
     // crans de 1.7em, fenêtre de 1.3em (voir CSS) : les chiffres Fraunces

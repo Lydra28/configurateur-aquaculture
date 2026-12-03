@@ -40,7 +40,7 @@
 
 /* ---- odomètre (chiffres qui roulent, façon réveil) ------------------ */
 .odo { display: inline-flex; overflow: hidden; }
-/* fenêtre de 1.3em : les chiffres Playfair (chasse haute du 5, jambages
+/* fenêtre de 1.3em : les chiffres Fraunces (chasse haute du 5, jambages
    du 3/4/9) débordent d'une fenêtre de 1em — ils y tiennent entiers ;
    le vertical-align recale la ligne de base sur celle du « /100 » */
 .odo-digit { display: inline-block; height: 1.3em; overflow: hidden; vertical-align: -0.24em; }

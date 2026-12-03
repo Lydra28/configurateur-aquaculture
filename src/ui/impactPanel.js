@@ -9,6 +9,7 @@ import { stackUnder } from './resultLayout.js'
  * gauche). DOM construit une fois : les barres GLISSENT, rien n'est
  * reconstruit, condition des animations demandées.
  */
+
 /** Gabarit du panneau : en-tête pliable, score, jauge et détail. */
 function impactMarkup() {
   return `
