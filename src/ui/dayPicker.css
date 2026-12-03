@@ -56,4 +56,11 @@ body.screen-cta #day-picker { opacity: 0; visibility: hidden; pointer-events: no
   #day-picker,
   body.screen-result #day-picker { top: auto; bottom: 12px; right: auto; left: 50%; translate: -50% 0; }
   .day-option { padding: 8px 12px; }
+  /* écran G : la colonne de gauche descend jusqu'en bas, le sélecteur
+     centré passait sous le récap ; il se range à droite de la colonne */
+  body.screen-result #day-picker { left: auto; right: 12px; translate: none; }
+}
+/* de 700 à 760 px, la place à droite de la colonne est juste : boutons resserrés */
+@media (max-width: 760px) {
+  body.screen-result .day-option { padding: 8px 9px; }
 }
