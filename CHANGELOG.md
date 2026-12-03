@@ -1456,3 +1456,15 @@ Retour de Romain : le côté droit est « négligé, vide, avec des items étir�
 - Guide F : le bouton suivant bloqué passe en `aria-disabled` (reste atteignable au clavier) ; l'indice est un `role="status"`.
 - `screenOf()` (étape → écran F/G/H) rejoint `state/journey.js`, testé ; `previousStep` inutilisé retiré.
 - `mountJourney`, `mountGuide`, `mountRecap` découpés sous 40 lignes par fonction.
+
+## 03/12/2026 — interface, lot 2 : matière verre (Claude, branche `ui-configurateur`)
+
+Cadrage : `cadrage/2026-12-02-cadrage-interface.md` (projet EGX), direction « La vitre d'aquarium » validée par Romain.
+
+- `src/ui/theme.css` (nouveau) : tokens partagés par tous les écrans (tons prélevés dans la scène, teinte de verre « Moyen », polices Fraunces + Instrument Sans), vitre, boutons, bulles de choix.
+- `src/ui/liquidGlass.js` (nouveau) : chaque vitre devient une lentille (filtre SVG en `backdrop-filter`, carte calculée à sa taille) : centre net, bords qui courbent le décor. Chrome et Edge seulement ; ailleurs, verre flou. Biseau réduit sur les petites pièces.
+- `src/ui/glassSwim.js` (nouveau) : sous la souris, une goutte bombée grossit le décor et suit le pointeur avec retard. Coupée au toucher et en `prefers-reduced-motion`. Mesure : 66,7 → 62,3 images/s en bougeant dans un panneau.
+- Boutons : verre blanc avec lentille, survol en fondu, plus d'anneau de focus (le parcours donne le focus à chaque étape : il faisait un double bord à la souris).
+- Bord nacré 1 px sur toutes les vitres, boutons, étiquettes et cartes de choix.
+- Paliers du score (écran E) en petites vitres ; sélecteur du moment avec ombre légère.
+- Limites connues : petits textes sous AA sur ciel clair, focus clavier peu marqué, fil nacré qui défile si le panneau défile (lot 5) ; Firefox et Safari non vérifiés.

@@ -37,15 +37,21 @@ body.guide-on .cfg-question:focus { outline: none; }
   font-size: 13px;
   color: var(--text-secondary);
 }
-.guide-progress-bar { display: flex; gap: 4px; }
+/* cinq bulles : une par décision */
+.guide-progress-bar { display: flex; gap: 6px; }
 .guide-progress-bar span {
-  width: 28px;
-  height: 4px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.15);
-  transition: background 0.3s ease;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(215, 252, 255, 0.25);
+  transition: background-color 0.3s ease;
 }
-.guide-progress-bar span.is-done { background: rgba(255, 255, 255, 0.85); }
+.guide-progress-bar span.is-done { background: var(--sea-foam); }
+
+/* mode guidé : la question porte seule la rubrique (pas de surtitre,
+   direction validée du 2026-12-02) */
+body.guide-on #cfg-panel .cfg-pill { display: none; }
+body.guide-on #cfg-panel .cfg-question { margin-top: 12px; }
 
 /* ---- navigation ------------------------------------------------------ */
 .guide-nav {
@@ -55,7 +61,9 @@ body.guide-on .cfg-question:focus { outline: none; }
   gap: 12px 16px;
   margin-top: 32px;
 }
-.guide-nav .cfg-button { flex: 1; white-space: nowrap; }
+.guide-nav .cfg-button { flex: 0 0 auto; white-space: nowrap; }
+/* « Précédent » en bulle de verre cerclée de nacre, « Suivant » seule bulle pleine */
+.guide-nav .cfg-button.primary { margin-left: auto; min-width: 200px; }
 /* la consigne passe sous les boutons : entre eux, elle les écrasait */
 .guide-nav .guide-hint { order: 1; flex-basis: 100%; text-align: right; }
 .guide-nav [hidden] { display: none; }

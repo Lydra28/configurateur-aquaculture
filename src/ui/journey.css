@@ -152,28 +152,27 @@
   font-size: 14px;
   color: var(--text-secondary);
 }
+/* paliers du score : trois petites vitres (liquidGlass.js y pose la lentille) */
 .jr-tiers li {
   padding: 10px 14px;
-  border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
+  background: var(--glass-tint);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-edge), var(--glass-drop-small);
+  text-shadow: var(--glass-text-shadow);
 }
 .jr-tiers b { display: block; font-weight: 400; color: var(--text-primary); }
 
 .jr-button {
   padding: 15px 28px;
-  border: 1px solid var(--border-strong);
+  border: 0; /* bord nacré : theme.css */
   border-radius: 999px;
-  background: rgba(11, 11, 13, 0.35);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  color: var(--text-primary);
   font: inherit;
   font-size: 15px;
   cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease;
 }
-.jr-button:hover { background: rgba(255, 255, 255, 0.12); border-color: #fff; }
-.jr-button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+/* matière, couleur, survol et focus : verre blanc des boutons (theme.css) */
 
 /* ---- configurateur pendant l'introduction --------------------------- */
 body.jr-intro #cfg-panel,

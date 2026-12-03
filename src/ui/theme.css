@@ -1,0 +1,180 @@
+/* =====================================================================
+   THÈME — « La vitre d'aquarium »
+   Cadrage interface du 2026-12-02, direction validée par Romain sur
+   planche avant / après : le visiteur regarde la mer à travers une vitre.
+   Couleurs PRÉLEVÉES dans la scène 3D, verre peu teinté qui déforme le
+   décor, un seul bouton plein (écume, bord nacré) par écran.
+   Tous les écrans (configurateur, parcours, récap) partagent ce fichier.
+   ===================================================================== */
+
+:root {
+  /* tons de la scène (captures du 2026-12-02) */
+  --sea-deep: #0c5b76;
+  --sea-lagoon: #30757b;
+  --sea-foam: #d7fcff;
+  --sea-mist: #aaddf5;
+  --sea-abyss: #001d2f;
+  /* la jauge prend la couleur réelle de l'eau à chaque niveau */
+  --tier-preserved: #429bc5;
+  --tier-fragile: #408990;
+  --tier-degraded: #5b9879;
+
+  /* matière verre : teinte « Moyen » choisie par Romain sur planche de
+     trois teintes (2026-12-02) ; titres lisibles, petits textes sous AA */
+  --glass-tint: linear-gradient(170deg, rgba(0, 46, 67, 0.36), rgba(0, 29, 47, 0.46));
+  --glass-blur: blur(6px) saturate(1.4);
+  --glass-edge:
+    inset 0 1px 0 rgba(215, 252, 255, 0.5),
+    inset 0 0 0 1px rgba(215, 252, 255, 0.14),
+    inset 0 -16px 28px rgba(0, 29, 47, 0.18);
+  --glass-drop: 0 24px 48px rgba(0, 29, 47, 0.28);
+  /* petites pièces : l'ombre des panneaux y faisait une tache sombre */
+  --glass-drop-small: 0 6px 16px rgba(0, 29, 47, 0.16);
+  /* verre blanc des boutons (retour Romain du 2026-12-03) */
+  --glass-white: linear-gradient(170deg, rgba(255, 255, 255, 0.55), rgba(225, 246, 255, 0.4));
+  --glass-white-strong: linear-gradient(170deg, rgba(255, 255, 255, 0.82), rgba(235, 250, 255, 0.7));
+  --glass-white-edge: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 -1px 0 rgba(0, 29, 47, 0.06);
+  --glass-text-shadow: 0 1px 10px rgba(0, 29, 47, 0.6);
+  /* bloc de verre posé dans le verre (options, cartes) */
+  --glass-inset-edge: inset 0 1px 0 rgba(215, 252, 255, 0.18);
+  /* bord nacré (coup de cœur de Romain) : boutons, étiquettes, cartes de choix */
+  --nacre: conic-gradient(from 200deg, #7fe7ff, #b9a4ff, #ffd1e8, #a8ffd9, #7fe7ff);
+  --nacre-card-width: 1px;
+
+  /* rôles repris par tous les écrans (noms d'origine gardés) */
+  --surface-panel: rgba(215, 252, 255, 0.07);
+  --surface-raised: rgba(215, 252, 255, 0.1);
+  --surface-selected: rgba(48, 117, 123, 0.55);
+  --border-default: rgba(215, 252, 255, 0.22);
+  --border-strong: rgba(215, 252, 255, 0.6);
+  --text-primary: var(--sea-foam);
+  --text-secondary: var(--sea-mist);
+  --text-tertiary: rgba(170, 221, 245, 0.8);
+  --radius-md: 16px;
+  --radius-2xl: 28px;
+  --font-base: 'Instrument Sans', system-ui, sans-serif;
+  --font-display: 'Fraunces', Georgia, serif;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+::selection { background: var(--sea-lagoon); color: var(--sea-foam); }
+
+/* Fraunces, axe « doux » : angles arrondis, comme polis par l'eau */
+.cfg-title, .cfg-question, .cfg-card-title,
+.impact-score, .impact-mini-score, .impact-tier,
+.jr-title, .jr-phrase, .cta-message, .recap-points {
+  font-variation-settings: 'SOFT' 100, 'opsz' 72;
+}
+
+/* ---- la vitre ------------------------------------------------------- */
+.cfg-surface {
+  background: var(--glass-tint);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  /* Chrome et Edge : liquidGlass.js remplace ce flou par une lentille
+     (bords qui réfractent, centre net) ; ailleurs le flou reste */
+  box-shadow: var(--glass-edge), var(--glass-drop);
+  border: 0;
+  text-shadow: var(--glass-text-shadow);
+}
+
+/* ---- boutons : verre blanc, bord nacré 1 px ---------------------------
+   Retours Romain du 2026-12-03 : tous les boutons en verre liquide sur
+   fond blanc (liquidGlass.js y pose la lentille), nacré à 1 px partout,
+   2 px faisant trop épais. Le principal se distingue par un verre plus
+   dense et un texte plus gras, pas par un autre bord. */
+.cfg-button, .gbar-btn, .cta-btn, .cta-back, .jr-button {
+  border: 0;
+  background: var(--glass-white);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  /* dernière ombre : voile blanc du survol, transparent au repos. Une ombre
+     interne se fond d'un état à l'autre ; un dégradé de fond, lui, sautait
+     d'un coup (retour Romain : survol « agressif ») */
+  box-shadow: var(--glass-white-edge), var(--glass-drop-small), inset 0 0 0 999px rgba(255, 255, 255, 0);
+  color: var(--sea-abyss);
+  text-shadow: none;
+  transition: box-shadow 0.5s var(--ease-out), transform 0.3s var(--ease-out);
+}
+.gbar-btn, .cta-btn, .jr-button, .cfg-pill, .day-option, .jr-tiers li { position: relative; }
+.cfg-button {
+  position: relative;
+  flex: 1;
+  padding: 16px 28px;
+  border-radius: 999px;
+  font: 500 14px/20px var(--font-base);
+  text-align: center;
+  cursor: pointer;
+}
+/* focus : même voile qu'au survol, sans anneau. Le parcours donne le focus
+   au bouton à chaque étape : un anneau faisait un double bord à la souris */
+.cfg-button:hover, .gbar-btn:hover, .cta-btn:hover, .cta-back:hover, .jr-button:hover,
+.cfg-button:focus-visible, .gbar-btn:focus-visible, .cta-btn:focus-visible,
+.cta-back:focus-visible, .jr-button:focus-visible {
+  box-shadow: var(--glass-white-edge), var(--glass-drop-small), inset 0 0 0 999px rgba(255, 255, 255, 0.3);
+  outline: none;
+}
+.cfg-button:active, .gbar-btn:active, .cta-btn:active, .jr-button:active { transform: scale(0.98); }
+.cfg-button.primary { background: var(--glass-white-strong); font-weight: 600; }
+
+/* bord nacré : boutons, étiquettes et toutes les vitres (retour Romain du
+   2026-12-03). Limite : dans un panneau qui défile (petit écran), le fil
+   défile avec le contenu */
+.cfg-surface::before, .jr-tiers li::before,
+.cfg-button::before, .gbar-btn::before, .cta-btn::before, .cta-back::before,
+.jr-button::before, .cfg-pill::before, .day-option.is-selected::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--nacre);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* cartes de choix (options, fermes) : un fil de nacré, essayé à 0,5 px
+   puis 1 px par Romain le 2026-12-03 (--nacre-card-width) ; la sélection
+   garde son liseré écume, plus lisible */
+.cfg-option, .cfg-card { position: relative; }
+.cfg-option::before, .cfg-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: var(--nacre-card-width);
+  border-radius: inherit;
+  background: var(--nacre);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+/* ---- choix unique : une bulle, pas une case ------------------------- */
+.cfg-option-indicator {
+  flex: 0 0 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--sea-foam);
+}
+.cfg-option-indicator svg { display: none; }
+.cfg-option-indicator::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sea-foam);
+  transform: scale(0);
+  transition: transform 0.2s var(--ease-out);
+}
+.cfg-option.is-selected .cfg-option-indicator::after { transform: scale(1); }
+
+@media (prefers-reduced-motion: reduce) {
+  .cfg-button, .gbar-btn, .cta-btn, .cta-back, .jr-button,
+  .cfg-option-indicator::after { transition: none; }
+  .cfg-button:active, .gbar-btn:active, .cta-btn:active, .jr-button:active { transform: none; }
+}

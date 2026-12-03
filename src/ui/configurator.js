@@ -1,5 +1,6 @@
 import './configurator.css'
 import { PRESETS, projectCriteria, impactTier } from '../state/scenario.js'
+import { mountLiquidGlass } from './liquidGlass.js'
 
 /**
  * UI de l'ÉCRAN F — le panneau de configuration et le panneau impact,
@@ -379,6 +380,7 @@ export function mountConfigurator() {
   })
 
   render()
+  mountLiquidGlass()
   window.NEMO.setScreen = setScreen
   return { render, setScreen }
 }
