@@ -38,8 +38,8 @@ export const DEFAULT_CONFIG = {
 /** Où l'on se trouve dans le temps, et à quelle heure on regarde. */
 export const DEFAULT_TIMELINE = {
   week: 10,          // semaines écoulées depuis la mise en eau (fin de printemps)
-  timeOfDay: 0.715,  // 0 = minuit, 0.5 = midi. 0.715 place le soleil à ~7°,
-                     // la hauteur du coucher des images de référence
+  timeOfDay: 0.5,    // 0 = minuit, 0.5 = midi. On arrive en pleine journée
+                     // (demande de Romain, 03/12/2026 ; avant : le soir, 0.715)
 }
 
 /* ------------------------------------------------------------------ */

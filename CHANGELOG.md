@@ -1536,3 +1536,8 @@ Cadrage : `cadrage/2026-12-02-cadrage-interface.md` (projet EGX), direction « L
 - Mesuré dans un vrai Chrome à 240 Hz : 599 images sur 599 à 16,7 ms, 0 % de changement de durée (11 % avec l'ancien code sur la RTX).
 - `AdaptiveResolution` : le cran de qualité n'est mémorisé que s'il tient depuis 10 s (plus à chaque changement), une mémoire sans champ `pixels` est refusée.
 - Limites : `NEMO.three.pacer` exposé pour le diagnostic ; pas mesuré sur la Radeon depuis ce changement (simulé en test seulement), ni sur Firefox / Safari, ni sur un écran autre que 240 Hz.
+
+## 03/12/2026 — arrivée en journée (Claude, demande de Romain)
+
+- Changement transverse : `DEFAULT_TIMELINE.timeOfDay` passe de 0,715 (soir) à 0,5 (journée). Le moment « Soir » garde son heure (0,715) et reste dans le sélecteur.
+- À regarder : en vue de surface, le soleil de midi apparaît en haut du ciel comme une tache blanche aux bords un peu carrés (visible depuis que la plongée montre plus de ciel).

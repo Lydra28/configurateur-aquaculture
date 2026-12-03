@@ -5,9 +5,10 @@ import { createEcosystemStore, DEFAULT_TIMELINE } from '../src/state/ecosystem.j
 
 const near = (a, b) => Math.abs(a - b) < 1e-9
 
-test('le soir est le décor d’arrivée', () => {
-  assert.equal(MOMENTS.soir.timeOfDay, DEFAULT_TIMELINE.timeOfDay)
-  assert.equal(momentAt(DEFAULT_TIMELINE.timeOfDay), 'soir')
+test('la journée est le décor d’arrivée ; le soir garde son heure', () => {
+  assert.equal(MOMENTS.journee.timeOfDay, DEFAULT_TIMELINE.timeOfDay)
+  assert.equal(momentAt(DEFAULT_TIMELINE.timeOfDay), 'journee')
+  assert.equal(MOMENTS.soir.timeOfDay, 0.715)
 })
 
 test('chaque moment est reconnu, une heure entre deux ne l’est pas', () => {

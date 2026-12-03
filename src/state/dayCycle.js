@@ -4,15 +4,16 @@ import { DEFAULT_TIMELINE } from './ecosystem.js'
  * Moments de la journée proposés au visiteur (sélecteur en haut à droite).
  *
  * Ce ne sont que des valeurs de `timeline.timeOfDay` : le ciel, l'eau, les
- * feux des cages et la lumière du fond en découlent déjà. « Soir » est le
+ * feux des cages et la lumière du fond en découlent déjà. « Journée » est le
  * décor d'arrivée. Le matin et le soir du modèle sont symétriques ; pour que
  * le matin se lise autrement, il est pris plus tard, soleil déjà sorti du
  * cadre par le haut.
  */
 export const MOMENTS = {
   matin: { label: 'Matin', timeOfDay: 0.35 },
-  journee: { label: 'Journée', timeOfDay: 0.5 },
-  soir: { label: 'Soir', timeOfDay: DEFAULT_TIMELINE.timeOfDay },
+  journee: { label: 'Journée', timeOfDay: DEFAULT_TIMELINE.timeOfDay },
+  // 0.715 place le soleil à ~7°, la hauteur du coucher des images de référence
+  soir: { label: 'Soir', timeOfDay: 0.715 },
   nuit: { label: 'Nuit', timeOfDay: 0.81 },
 }
 
