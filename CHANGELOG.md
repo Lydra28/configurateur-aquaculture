@@ -1541,3 +1541,9 @@ Cadrage : `cadrage/2026-12-02-cadrage-interface.md` (projet EGX), direction « L
 
 - Changement transverse : `DEFAULT_TIMELINE.timeOfDay` passe de 0,715 (soir) à 0,5 (journée). Le moment « Soir » garde son heure (0,715) et reste dans le sélecteur.
 - À regarder : en vue de surface, le soleil de midi apparaît en haut du ciel comme une tache blanche aux bords un peu carrés (visible depuis que la plongée montre plus de ciel).
+
+## 03/12/2026 — soleil de midi rond (Claude, demande de Romain)
+
+- Le soleil de la journée apparaissait comme une tache blanche carrée : son disque sortait à des centaines de fois le blanc (l'adoucissement de l'éblouissement est relâché en plein jour) et le halo, au noyau tronqué, l'étalait en carré. `WaterlineSplit` plafonne maintenant la luminance du monde émergé à 20 (`uGlareCap`, 0 = coupé) : halo rond.
+- Soir, matin et nuit : ciel identique avec et sans plafond (écart maximal 1/255, mesuré sur l'écran d'accueil).
+- Limite : sous un plafond de ~14 le disque se lit ovale (il est en haut d'un champ très ouvert) ; 20 laisse le halo l'arrondir. Reflets de la mer en plein jour non comparés (la mer bouge entre deux captures).

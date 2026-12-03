@@ -47,6 +47,7 @@ uniform float uAboveMargin; // marge rendue SOUS la ligne moyenne par la caméra
 uniform float uAboveRigid;  // 1 = monde émergé découpé par la houle ; 0 = étiré (ancien)
 uniform float uAboveSpan;   // part d'écran couverte par la texture émergée (bande + marge + ciel de la plongée)
 uniform float uDive;        // plongée du parcours : part d'écran dont la ligne est descendue (0 = décor)
+uniform float uGlareCap;   // luminance maximale laissée au ciel et à la mer (0 = pas de plafond)
 uniform vec3  uGlare;       // x = force (0 = brut), y = genou, z = plage au-dessus du genou
 
 in vec2 vUv;
@@ -62,7 +63,11 @@ vec3 softenGlare(vec3 c) {
   float l = max(dot(c, vec3(0.2126, 0.7152, 0.0722)), 0.0);
   float over = max(l - uGlare.y, 0.0);
   float folded = min(l, uGlare.y) + over / (1.0 + over / uGlare.z) + over * 0.02;
-  return c * mix(1.0, folded / max(l, 1e-4), uGlare.x);
+  float keep = mix(1.0, folded / max(l, 1e-4), uGlare.x);
+  // Plafond : le disque du soleil de midi sortait à des centaines de fois le
+  // blanc ; le halo (noyau tronqué, séparable) en faisait une tache carrée.
+  if (uGlareCap > 0.0) keep *= min(1.0, uGlareCap / max(l * keep, 1e-4));
+  return c * keep;
 }
 
 // Interpolation manuelle : robuste partout, aucun prérequis de filtrage float.
@@ -166,6 +171,7 @@ export class WaterlineSplit {
       uAboveSpan: { value: 1 - this.baseLine + PROFILE_LIMIT },
       uDive: { value: 0 },
       uGlare: { value: new THREE.Vector3(1, 0.5, 0.7) },
+      uGlareCap: { value: 20 },
     }
 
     // Scène minimale que l'EffectComposer rend en première passe.
