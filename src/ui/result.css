@@ -1,0 +1,178 @@
+/* =====================================================================
+   Écran G (résultat) et H-1 (appel à l'action). Chargé après
+   configurator.css : mêmes sélecteurs, l'ordre de la cascade est gardé.
+   ===================================================================== */
+
+/* ---- écran G (résultat) : colonne de gauche, centre libre -------------
+   Cadrage interface (lot 3, décision Romain) : tout aligné à gauche, impact
+   déplié en haut sous le bouton retour, récap replié juste dessous
+   (resultLayout.js) ; « Conclure » et le moment de la journée à droite. */
+body.screen-result {
+  --g-col: min(440px, calc(100vw - 24px));
+  --g-col-top: 74px; /* sous le bouton retour de la barre */
+}
+body.screen-result #impact-panel,
+body.screen-result #impact-panel.is-collapsed {
+  right: auto;
+  bottom: auto;
+  top: var(--g-col-top);
+  left: 12px;
+  width: var(--g-col);
+  /* laisse toujours la place du récap replié (≈ 60 px) dessous */
+  max-height: calc(100vh - var(--g-col-top) - 96px);
+  overflow-y: auto;
+}
+body.screen-result #impact-panel:not(.is-collapsed) .impact-header { padding: 24px 32px 0; }
+body.screen-result .impact-body { padding: 28px 32px 32px; }
+body.screen-result .impact-score { font-size: 64px; }
+/* arrivée du pill dans la barre (rejouée au retour de H-1) */
+body.screen-result:not(.screen-cta) #impact-panel {
+  animation: g-drop 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes g-drop {
+  from { opacity: 0; translate: 0 -14px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+#gbar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px;
+  z-index: 20;
+  pointer-events: none; /* seuls les boutons captent les clics */
+  opacity: 0;
+  visibility: hidden;
+  translate: 0 -14px;
+  transition: opacity 0.5s ease, visibility 0.5s, translate 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+body.screen-result:not(.screen-cta) #gbar { opacity: 1; visibility: visible; translate: 0 0; }
+
+.gbar-btn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-2xl);
+  font-family: var(--font-base);
+  font-size: 14px;
+  line-height: 20px;
+  cursor: pointer;
+}
+/* matière, couleur, survol : verre blanc des boutons (theme.css) */
+.gbar-icon { width: 50px; height: 50px; padding: 0; }
+.gbar-conclude { min-width: 200px; padding: 20px 40px; white-space: nowrap; }
+/* « Conclure » au centre de l'écran, en largeur et en hauteur (retour
+   Romain du 2026-12-03) : la seule action de G, au centre du regard.
+   #gbar est fixe en haut à 0 : 50vh y tombe à mi-hauteur d'écran. */
+.gbar-conclude { position: absolute; top: 50vh; left: 50%; translate: -50% -50%; }
+/* écran moyen : le centre exact tombe sur la colonne de gauche, on centre
+   dans l'espace libre à sa droite */
+@media (max-width: 1200px) and (min-width: 901px) {
+  .gbar-conclude { left: calc((100vw + var(--g-col, 440px) + 12px) / 2); }
+}
+
+/* en G le détail s'ouvre vers le BAS : chevron inversé par rapport à F */
+body.screen-result #impact-panel.is-collapsed .impact-chevron { transform: none; }
+body.screen-result #impact-panel:not(.is-collapsed) .impact-chevron { transform: rotate(180deg); }
+
+/* ---- écran H-1 : voile d'appel à l'action ---------------------------- */
+#cta-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+  padding: 12px;
+  background: rgba(0, 29, 47, 0.6); /* voile abysse, comme le parcours */
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.8s ease, visibility 0.8s;
+}
+body.screen-cta #cta-veil { opacity: 1; visibility: visible; }
+/* sous le voile, barre et pill s'effacent (maquette H-1 : plein cadre) */
+body.screen-cta #gbar,
+body.screen-cta #impact-panel { opacity: 0; visibility: hidden; pointer-events: none; }
+
+/* message retenu du parcours (cadrage 2026-12-01) : il porte l'écran,
+   l'appel Seastemik passe en second */
+.cta-message {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(28px, 3.5vw, 48px);
+  line-height: 1.15;
+  text-align: center;
+  color: var(--text-primary);
+  max-width: 900px;
+  margin: 0;
+}
+.cta-back {
+  position: absolute;
+  top: 24px;
+  left: 24px;
+  padding: 12px 18px;
+  border: 0; /* bord nacré : theme.css */
+  border-radius: 999px;
+  font: 14px/20px var(--font-base);
+  cursor: pointer;
+}
+
+.cta-title {
+  font-family: var(--font-base);
+  font-weight: 400;
+  font-size: 18px;
+  line-height: 1.5;
+  text-align: center;
+  color: var(--text-secondary);
+  max-width: 640px;
+  margin: 0;
+  translate: 0 14px;
+  transition: translate 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.cta-actions {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  translate: 0 14px;
+  transition: translate 0.8s cubic-bezier(0.22, 1, 0.36, 1) 0.08s;
+}
+body.screen-cta .cta-title,
+body.screen-cta .cta-actions { translate: 0 0; }
+
+.cta-btn {
+  min-width: 200px;
+  white-space: nowrap;
+  padding: 20px 40px;
+  border-radius: var(--radius-2xl);
+  font-family: var(--font-base);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+  cursor: pointer;
+}
+/* matière, couleur, survol : verre blanc des boutons (theme.css) */
+/* la pétition est l'action attendue : verre plus dense, comme le bouton
+   principal du configurateur */
+.cta-actions .cta-btn:first-child { background: var(--glass-white-strong); font-weight: 600; }
+
+/* ---- responsive ------------------------------------------------------ */
+@media (max-width: 900px) {
+  /* écran G : la colonne prend la largeur, la barre se resserre */
+  #gbar { padding: 8px; }
+  /* mobile : la colonne prend toute la largeur, « Conclure » reste dans la barre */
+  .gbar-conclude { width: auto; padding: 15px 18px; top: auto; translate: -50% 0; }
+  body.screen-result { --g-col-top: 66px; }
+}
+
+/* ---- mouvement réduit : arrivées en fondu court, sans glissement ----- */
+@media (prefers-reduced-motion: reduce) {
+  body.screen-result:not(.screen-cta) #impact-panel { animation: none; }
+  #gbar, #cta-veil, .cta-title, .cta-actions { transition-duration: 0.01s; transition-delay: 0s; }
+}

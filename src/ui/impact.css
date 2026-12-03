@@ -1,0 +1,90 @@
+/* =====================================================================
+   Lecture de l'impact (panneau F et G) : jauge à paliers, odomètre,
+   graduations, détail des critères. Chargé après configurator.css.
+   ===================================================================== */
+
+/* ---- jauge à paliers (gauge.js) : 0-30 / 31-60 / 61-100 ------------
+   chaque palier a la couleur de l'eau à ce niveau ; éteint, il reste lisible
+   en transparence, allumé il prend sa couleur pleine. Le repère d'écume
+   marque le score exact. */
+.tier-gauge {
+  --gauge-h: 10px;
+  position: relative;
+  display: grid;
+  grid-template-columns: 30fr 30fr 40fr;
+  gap: 3px;
+}
+.tier-gauge [data-tier] {
+  height: var(--gauge-h);
+  border-radius: 999px;
+  opacity: 0.35;
+  transition: opacity 0.6s var(--ease-out), box-shadow 0.6s var(--ease-out);
+}
+.tier-gauge [data-tier='0'] { background: var(--tier-preserved-lit); }
+.tier-gauge [data-tier='1'] { background: var(--tier-fragile-lit); }
+.tier-gauge [data-tier='2'] { background: var(--tier-degraded-lit); }
+.tier-gauge .is-current { opacity: 1; box-shadow: 0 0 12px rgba(215, 252, 255, 0.35); }
+.tier-gauge-marker {
+  position: absolute;
+  top: calc(var(--gauge-h) / -2 - 2px);
+  width: 3px;
+  height: calc(var(--gauge-h) * 2 + 4px);
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--sea-foam);
+  box-shadow: 0 0 6px rgba(0, 29, 47, 0.5);
+  transition: left 1.2s var(--ease-out);
+}
+.tier-gauge-marker[hidden] { display: none; }
+.impact-gauge { margin: 28px 0 8px; }
+
+/* ---- odomètre (chiffres qui roulent, façon réveil) ------------------ */
+.odo { display: inline-flex; overflow: hidden; }
+/* fenêtre de 1.3em : les chiffres Playfair (chasse haute du 5, jambages
+   du 3/4/9) débordent d'une fenêtre de 1em — ils y tiennent entiers ;
+   le vertical-align recale la ligne de base sur celle du « /100 » */
+.odo-digit { display: inline-block; height: 1.3em; overflow: hidden; vertical-align: -0.24em; }
+.odo-reel {
+  display: block;
+  transition: transform 1.6s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+/* crans de 1.7em : l'écart repousse les chiffres voisins hors de la
+   fenêtre de 1.3em (offset du JS : -d × 1.7 − 0.2) */
+.odo-reel i { display: block; height: 1.7em; line-height: 1.7em; font-style: normal; }
+
+.impact-scale { position: relative; height: 16px; font-size: 12px; color: var(--text-tertiary); margin-bottom: 40px; }
+/* graduations aux seuils des paliers : 0, 30, 60, 100 */
+.impact-scale span { position: absolute; translate: -50% 0; }
+.impact-scale span:nth-child(1) { left: 0; translate: 0 0; }
+.impact-scale span:nth-child(2) { left: 30%; }
+.impact-scale span:nth-child(3) { left: 60%; }
+.impact-scale span:nth-child(4) { left: 100%; translate: -100% 0; }
+
+.impact-detail-header { display: flex; justify-content: space-between; margin-bottom: 18px; }
+.impact-detail-header .right { font-size: 12px; color: var(--text-secondary); }
+
+.impact-line { margin-bottom: 16px; }
+.impact-line-row { display: flex; justify-content: space-between; font-size: 14px; line-height: 20px; transition: color 0.3s ease; }
+.impact-line-row .value { color: var(--text-secondary); }
+.impact-line-track { height: 3px; margin-top: 8px; border-radius: 999px; background: rgba(215, 252, 255, 0.12); position: relative; transition: height 0.3s ease; }
+/* couleurs de l'eau sur toute la piste (taille du fond posée par le JS) :
+   plus la note pèse, plus la barre tire vers le vert du palier dégradé */
+.impact-line-fill {
+  position: absolute; inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--tier-preserved-lit), var(--tier-fragile-lit) 50%, var(--tier-degraded-lit)) left / 100% 100% no-repeat;
+  transition: width 0.8s var(--ease-out), background-size 0.8s var(--ease-out), filter 0.3s ease;
+}
+
+/* ligne dont la note vient de changer : plus épaisse et plus claire */
+.impact-line.is-hot .impact-line-track { height: 5px; }
+.impact-line.is-hot .impact-line-fill { filter: brightness(1.5); }
+.impact-line.is-hot .impact-line-row,
+.impact-line.is-hot .impact-line-row .value { color: #fff; }
+
+/* ---- mouvement réduit : valeurs posées d'un coup, sans rouler -------- */
+@media (prefers-reduced-motion: reduce) {
+  .tier-gauge [data-tier], .tier-gauge-marker, .odo-reel,
+  .impact-line-row, .impact-line-track, .impact-line-fill { transition-duration: 0.01s; }
+}
