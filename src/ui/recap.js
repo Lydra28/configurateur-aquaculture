@@ -19,7 +19,7 @@ const labelOf = (key, option) => {
 }
 
 const TEMPLATE = `
-  <button type="button" class="recap-header" aria-expanded="true" aria-controls="recap-body">
+  <button type="button" class="recap-header" aria-expanded="false" aria-controls="recap-body">
     <span>Ce qui fait votre score</span>
     <svg class="recap-chevron" aria-hidden="true" width="13" height="8" viewBox="0 0 12.7 7.06" fill="none"><path d="M0.35 0.35L6.35 6.35L12.35 0.35" stroke="white" stroke-opacity="0.6"/></svg>
   </button>
@@ -37,7 +37,8 @@ const TEMPLATE = `
 function buildBox() {
   const box = document.createElement('aside')
   box.id = 'recap'
-  box.className = 'cfg-surface'
+  // replié à l'arrivée : l'impact déplié au-dessus porte la lecture (cadrage interface, lot 3)
+  box.className = 'cfg-surface is-collapsed'
   box.setAttribute('aria-label', 'Récapitulatif de votre ferme')
   box.innerHTML = TEMPLATE
   document.body.appendChild(box)

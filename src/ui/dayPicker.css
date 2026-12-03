@@ -41,8 +41,8 @@
 }
 .day-option:focus-visible { outline: 2px solid var(--sea-foam); outline-offset: 2px; }
 
-/* écran G : la barre haute tient la ligne du haut, le sélecteur passe dessous */
-body.screen-result #day-picker { top: 86px; right: 12px; }
+/* écran G : « Conclure » est au centre de la barre, le sélecteur reprend le coin haut droit */
+body.screen-result #day-picker { top: 12px; right: 12px; }
 body.screen-result #day-picker.beside-debug { right: 280px; }
 /* écran H-1 : plein cadre sous le voile */
 body.screen-cta #day-picker { opacity: 0; visibility: hidden; pointer-events: none; }

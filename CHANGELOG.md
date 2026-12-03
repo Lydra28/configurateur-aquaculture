@@ -1468,3 +1468,10 @@ Cadrage : `cadrage/2026-12-02-cadrage-interface.md` (projet EGX), direction « L
 - Bord nacré 1 px sur toutes les vitres, boutons, étiquettes et cartes de choix.
 - Paliers du score (écran E) en petites vitres ; sélecteur du moment avec ombre légère.
 - Limites connues : petits textes sous AA sur ciel clair, focus clavier peu marqué, fil nacré qui défile si le panneau défile (lot 5) ; Firefox et Safari non vérifiés.
+
+## 03/12/2026 — interface, lot 3 : écran G (Claude, branche `ui-configurateur`)
+
+- Colonne de gauche : retour, impact déplié, récap replié juste dessous (`src/ui/resultLayout.js` publie le bas de l'impact dans `--g-stack-top`). Centre libre ; « Conclure » au centre de l'écran (dans l'espace libre entre 901 et 1200 px, dans la barre sur mobile) ; moment de la journée en haut à droite.
+- `src/ui/gauge.js` (nouveau) : jauge à trois paliers coupée à 30 et 60 (seuils d'`impactTier`), couleurs de l'eau éclaircies (`--tier-*-lit`), palier atteint allumé, repère au score exact. Partagée par l'impact et les cartes des fermes réelles.
+- Barres du détail : dégradé d'eau du bleu au vert sur toute la piste.
+- Récap : replié à l'arrivée, s'ouvre vers le bas ; point du curseur recentré sur la barre.

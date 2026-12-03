@@ -18,6 +18,11 @@
   --tier-preserved: #429bc5;
   --tier-fragile: #408990;
   --tier-degraded: #5b9879;
+  /* les mêmes, éclaircies pour se lire SUR l'eau (jauge, barres du détail) :
+     prises telles quelles, elles se fondaient dans le décor qu'elles imitent */
+  --tier-preserved-lit: #7fc4e6;
+  --tier-fragile-lit: #6fbcc2;
+  --tier-degraded-lit: #8fc9a6;
 
   /* matière verre : teinte « Moyen » choisie par Romain sur planche de
      trois teintes (2026-12-02) ; titres lisibles, petits textes sous AA */

@@ -1,12 +1,15 @@
 /* =====================================================================
-   RÉCAP DE L'ÉCRAN G — en bas à gauche, repliable
+   RÉCAP DE L'ÉCRAN G — sous le panneau d'impact, replié à l'arrivée
    ===================================================================== */
 
 #recap {
   position: fixed;
-  left: 24px;
-  bottom: 24px;
-  width: min(440px, calc(100vw - 48px));
+  /* colonne de gauche de G : juste sous le panneau d'impact (resultLayout.js) */
+  left: 12px;
+  top: var(--g-stack-top, auto);
+  width: var(--g-col, min(440px, calc(100vw - 24px)));
+  max-height: calc(100vh - var(--g-stack-top, 0px) - 12px);
+  overflow-y: auto;
   border-radius: var(--radius-2xl);
   color: var(--text-primary);
   font-family: var(--font-base);
@@ -32,7 +35,8 @@ body.screen-result:not(.screen-cta) #recap { opacity: 1; visibility: visible; tr
 }
 .recap-header:focus-visible { outline: 2px solid var(--border-strong); outline-offset: -4px; border-radius: var(--radius-2xl); }
 .recap-chevron { transition: transform 0.3s ease; }
-#recap.is-collapsed .recap-chevron { transform: rotate(180deg); }
+/* le récap s'ouvre vers le BAS (sous l'impact) : chevron vers le bas replié */
+#recap:not(.is-collapsed) .recap-chevron { transform: rotate(180deg); }
 #recap.is-collapsed .recap-body { display: none; }
 
 .recap-body { padding: 0 24px 24px; }
@@ -53,19 +57,23 @@ body.screen-result:not(.screen-cta) #recap { opacity: 1; visibility: visible; tr
   font-size: 13px;
   line-height: 18px;
 }
-/* le repère pointe vers sa position sur la barre */
+/* le repère pointe vers sa position sur la barre : point de 10 px centré
+   sur l'axe de la barre (le bas de l'étiquette est 6 px au-dessus d'elle,
+   la barre fait 6 px : centre à 9 px sous l'étiquette). Il était décalé
+   de 3 px vers le haut (retour Romain du 2026-12-03 : « pas droit ») */
 .recap-marker::after {
   content: '';
   position: absolute;
-  left: 8px;
-  top: calc(100% + 2px);
-  width: 8px;
-  height: 8px;
+  left: 7px;
+  top: calc(100% + 4px);
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--sea-foam);
+  box-shadow: 0 0 0 2px rgba(0, 29, 47, 0.35);
 }
 .recap-marker.is-right { translate: calc(-100% + 12px) 0; }
-.recap-marker.is-right::after { left: auto; right: 8px; }
+.recap-marker.is-right::after { left: auto; right: 7px; }
 .recap-ends {
   display: flex;
   justify-content: space-between;

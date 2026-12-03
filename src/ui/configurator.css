@@ -133,9 +133,7 @@ body.screen-result #cfg-panel {
 .cfg-card-note { font-size: 10px; line-height: 14px; color: var(--text-tertiary); opacity: 0.75; margin: 4px 0 0; }
 .cfg-card-score { font-size: 22px; line-height: 28px; }
 .cfg-card-score small { font-size: 12px; line-height: 16px; color: var(--text-tertiary); }
-.cfg-card-gauge { display: flex; gap: 3px; margin-top: 5px; }
-.cfg-card-gauge span { height: 2px; flex: 1; background: rgba(255, 255, 255, 0.08); }
-.cfg-card-gauge span.on { background: rgba(255, 255, 255, 0.72); }
+.cfg-card-gauge { --gauge-h: 3px; margin-top: 8px; }
 
 /* ---- lignes d'option (radio) --------------------------------------- */
 .cfg-options { display: flex; flex-direction: column; gap: 6px; }
@@ -238,21 +236,40 @@ body.screen-result #cfg-panel {
   line-height: 30px;
 }
 
-.impact-gauge { display: flex; gap: 4px; margin: 24px 0 6px; }
-.impact-gauge span {
-  height: 10px;
-  flex: 1;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid transparent;
-  box-sizing: content-box;
-  transition: background-color 0.5s ease, border-color 0.3s ease;
+/* ---- jauge à paliers (gauge.js) : 0-30 / 31-60 / 61-100 ------------
+   chaque palier a la couleur de l'eau à ce niveau ; éteint, il reste lisible
+   en transparence, allumé il prend sa couleur pleine. Le repère d'écume
+   marque le score exact. */
+.tier-gauge {
+  --gauge-h: 10px;
+  position: relative;
+  display: grid;
+  grid-template-columns: 30fr 30fr 40fr;
+  gap: 3px;
 }
-/* palier courant : cadre plus large, qui déborde de la bande (Figma) */
-.impact-gauge span.active {
-  border: 2px solid #fff;
-  height: 14px;
-  margin: -3px -1px;
+.tier-gauge [data-tier] {
+  height: var(--gauge-h);
+  border-radius: 999px;
+  opacity: 0.35;
+  transition: opacity 0.6s var(--ease-out), box-shadow 0.6s var(--ease-out);
 }
+.tier-gauge [data-tier='0'] { background: var(--tier-preserved-lit); }
+.tier-gauge [data-tier='1'] { background: var(--tier-fragile-lit); }
+.tier-gauge [data-tier='2'] { background: var(--tier-degraded-lit); }
+.tier-gauge .is-current { opacity: 1; box-shadow: 0 0 12px rgba(215, 252, 255, 0.35); }
+.tier-gauge-marker {
+  position: absolute;
+  top: calc(var(--gauge-h) / -2 - 2px);
+  width: 3px;
+  height: calc(var(--gauge-h) * 2 + 4px);
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: var(--sea-foam);
+  box-shadow: 0 0 6px rgba(0, 29, 47, 0.5);
+  transition: left 1.2s var(--ease-out);
+}
+.tier-gauge-marker[hidden] { display: none; }
+.impact-gauge { margin: 28px 0 8px; }
 
 /* ---- odomètre (chiffres qui roulent, façon réveil) ------------------ */
 .odo { display: inline-flex; overflow: hidden; }
@@ -269,7 +286,13 @@ body.screen-result #cfg-panel {
    fenêtre de 1.3em (offset du JS : -d × 1.7 − 0.2) */
 .odo-reel i { display: block; height: 1.7em; line-height: 1.7em; font-style: normal; }
 
-.impact-scale { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-tertiary); margin-bottom: 40px; }
+.impact-scale { position: relative; height: 16px; font-size: 12px; color: var(--text-tertiary); margin-bottom: 40px; }
+/* graduations aux seuils des paliers : 0, 30, 60, 100 */
+.impact-scale span { position: absolute; translate: -50% 0; }
+.impact-scale span:nth-child(1) { left: 0; translate: 0 0; }
+.impact-scale span:nth-child(2) { left: 30%; }
+.impact-scale span:nth-child(3) { left: 60%; }
+.impact-scale span:nth-child(4) { left: 100%; translate: -100% 0; }
 
 .impact-detail-header { display: flex; justify-content: space-between; margin-bottom: 18px; }
 .impact-detail-header .right { font-size: 12px; color: var(--text-tertiary); }
@@ -277,31 +300,44 @@ body.screen-result #cfg-panel {
 .impact-line { margin-bottom: 16px; }
 .impact-line-row { display: flex; justify-content: space-between; font-size: 14px; line-height: 20px; transition: color 0.3s ease; }
 .impact-line-row .value { color: var(--text-secondary); }
-.impact-line-track { height: 3px; margin-top: 8px; background: rgba(255, 255, 255, 0.12); position: relative; transition: height 0.3s ease; }
+.impact-line-track { height: 3px; margin-top: 8px; border-radius: 999px; background: rgba(215, 252, 255, 0.12); position: relative; transition: height 0.3s ease; }
+/* couleurs de l'eau sur toute la piste (taille du fond posée par le JS) :
+   plus la note pèse, plus la barre tire vers le vert du palier dégradé */
 .impact-line-fill {
   position: absolute; inset: 0 auto 0 0;
-  background: rgba(255, 255, 255, 0.72);
-  transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--tier-preserved-lit), var(--tier-fragile-lit) 50%, var(--tier-degraded-lit)) left / 100% 100% no-repeat;
+  transition: width 0.8s var(--ease-out), background-size 0.8s var(--ease-out), filter 0.3s ease;
 }
 
 /* ligne dont la note vient de changer : plus épaisse et plus claire */
 .impact-line.is-hot .impact-line-track { height: 5px; }
-.impact-line.is-hot .impact-line-fill { background: #fff; }
+.impact-line.is-hot .impact-line-fill { filter: brightness(1.5); }
 .impact-line.is-hot .impact-line-row,
 .impact-line.is-hot .impact-line-row .value { color: #fff; }
 
-/* ---- écran G (résultat) : barre haute, décor plein cadre ------------- */
-/* le pill impact replié rejoint le centre de la barre (maquette screen G) */
-body.screen-result #impact-panel {
+/* ---- écran G (résultat) : colonne de gauche, centre libre -------------
+   Cadrage interface (lot 3, décision Romain) : tout aligné à gauche, impact
+   déplié en haut sous le bouton retour, récap replié juste dessous
+   (resultLayout.js) ; « Conclure » et le moment de la journée à droite. */
+body.screen-result {
+  --g-col: min(440px, calc(100vw - 24px));
+  --g-col-top: 74px; /* sous le bouton retour de la barre */
+}
+body.screen-result #impact-panel,
+body.screen-result #impact-panel.is-collapsed {
   right: auto;
   bottom: auto;
-  top: 12px;
-  left: 50%;
-  transform: translateX(-50%);
-  max-height: calc(100vh - 24px);
+  top: var(--g-col-top);
+  left: 12px;
+  width: var(--g-col);
+  /* laisse toujours la place du récap replié (≈ 60 px) dessous */
+  max-height: calc(100vh - var(--g-col-top) - 96px);
   overflow-y: auto;
 }
-body.screen-result #impact-panel.is-collapsed { width: min(400px, calc(100vw - 48px)); }
+body.screen-result #impact-panel:not(.is-collapsed) .impact-header { padding: 24px 32px 0; }
+body.screen-result .impact-body { padding: 28px 32px 32px; }
+body.screen-result .impact-score { font-size: 64px; }
 /* arrivée du pill dans la barre (rejouée au retour de H-1) */
 body.screen-result:not(.screen-cta) #impact-panel {
   animation: g-drop 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -341,6 +377,15 @@ body.screen-result:not(.screen-cta) #gbar { opacity: 1; visibility: visible; tra
 /* matière, couleur, survol : verre blanc des boutons (theme.css) */
 .gbar-icon { width: 50px; height: 50px; padding: 0; }
 .gbar-conclude { min-width: 200px; padding: 20px 40px; white-space: nowrap; }
+/* « Conclure » au centre de l'écran, en largeur et en hauteur (retour
+   Romain du 2026-12-03) : la seule action de G, au centre du regard.
+   #gbar est fixe en haut à 0 : 50vh y tombe à mi-hauteur d'écran. */
+.gbar-conclude { position: absolute; top: 50vh; left: 50%; translate: -50% -50%; }
+/* écran moyen : le centre exact tombe sur la colonne de gauche, on centre
+   dans l'espace libre à sa droite */
+@media (max-width: 1200px) and (min-width: 901px) {
+  .gbar-conclude { left: calc((100vw + var(--g-col, 440px) + 12px) / 2); }
+}
 
 /* en G le détail s'ouvre vers le BAS : chevron inversé par rapport à F */
 body.screen-result #impact-panel.is-collapsed .impact-chevron { transform: none; }
@@ -435,9 +480,9 @@ body.screen-cta .cta-actions { translate: 0 0; }
   .cfg-question { font-size: 24px; line-height: 32px; }
   .cfg-profiles { grid-template-columns: 1fr; }
   .cfg-profiles .cfg-card { min-height: 0; gap: 16px; }
-  /* écran G : le pill passe SOUS la barre pour ne pas chevaucher les boutons */
+  /* écran G : la colonne prend la largeur, la barre se resserre */
   #gbar { padding: 8px; }
-  .gbar-conclude { width: auto; padding: 15px 18px; }
-  body.screen-result #impact-panel { top: 74px; }
-  body.screen-result #impact-panel.is-collapsed { width: min(400px, calc(100vw - 24px)); }
+  /* mobile : la colonne prend toute la largeur, « Conclure » reste dans la barre */
+  .gbar-conclude { width: auto; padding: 15px 18px; top: auto; translate: -50% 0; }
+  body.screen-result { --g-col-top: 66px; }
 }

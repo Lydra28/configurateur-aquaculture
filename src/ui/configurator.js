@@ -1,6 +1,8 @@
 import './configurator.css'
 import { PRESETS, projectCriteria, impactTier } from '../state/scenario.js'
 import { mountLiquidGlass } from './liquidGlass.js'
+import { gaugeMarkup, paintGauge } from './gauge.js'
+import { stackUnder } from './resultLayout.js'
 
 /**
  * UI de l'ÉCRAN F — le panneau de configuration et le panneau impact,
@@ -151,7 +153,7 @@ export function mountConfigurator() {
             </span>
             <span>
               <span class="cfg-card-score" data-card-score></span>
-              <span class="cfg-card-gauge" data-card-gauge>${'<span></span>'.repeat(5)}</span>
+              ${gaugeMarkup('cfg-card-gauge')}
             </span>
           </button>`).join('')}
       </div>
@@ -163,22 +165,12 @@ export function mountConfigurator() {
     </div>`
   document.body.appendChild(panel)
 
-  // scores réels des cartes profils — jauge Figma : paliers d'IMPACT atteints
-  // (plus la jauge est remplie, plus la ferme pèse sur le milieu), en
-  // dégradé croissant (18/32/50/72 %), non-atteints éteints (12 %)
-  const CARD_STEPS = [0.18, 0.32, 0.5, 0.72]
+  // scores réels des cartes profils, sur la même jauge à paliers que l'impact
   panel.querySelectorAll('.cfg-card').forEach((card) => {
     const score = presetScore(card.dataset.preset)
     card.querySelector('[data-card-score]').innerHTML =
       `${score}<small>/100 · ${tierLabel(score)}</small>`
-    const reached = Math.ceil(score / 20)
-    card.querySelectorAll('[data-card-gauge] span').forEach((segment, i) => {
-      // dégradé réparti sur les paliers atteints, culminant à 72 %
-      const t = reached > 1 ? i / (reached - 1) : 1
-      segment.style.backgroundColor = i < reached
-        ? `rgba(255,255,255,${(CARD_STEPS[0] + t * (0.72 - CARD_STEPS[0])).toFixed(2)})`
-        : 'rgba(255,255,255,0.12)'
-    })
+    paintGauge(card.querySelector('.tier-gauge'), score)
   })
 
   /* ---- panneau impact --------------------------------------------- */
@@ -198,8 +190,8 @@ export function mountConfigurator() {
         <span class="impact-score"><span class="odo" data-score>—</span><small>/100</small></span>
         <span class="impact-tier" data-tier></span>
       </div>
-      <div class="impact-gauge">${'<span></span>'.repeat(5)}</div>
-      <div class="impact-scale"><span>0</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100</span></div>
+      ${gaugeMarkup('impact-gauge')}
+      <div class="impact-scale"><span>0</span><span>30</span><span>60</span><span>100</span></div>
       <div class="impact-detail-header">
         <span class="cfg-overline">Détail de la notation</span>
         <span class="right">pondéré sur 100</span>
@@ -218,6 +210,8 @@ export function mountConfigurator() {
       </div>
     </div>`
   document.body.appendChild(impact)
+  // écran G : le récap se pose juste sous ce panneau (colonne de gauche)
+  stackUnder(impact)
 
   /** Odomètre façon réveil : une colonne 0-9 par chiffre, qui roule. */
   function odometer(container, value) {
@@ -295,12 +289,9 @@ export function mountConfigurator() {
      reconstruit — condition des animations demandées) ----------------- */
   const scoreBox = impact.querySelector('[data-score]')
   const miniBox = impact.querySelector('[data-mini-score]')
-  const gaugeSegments = [...impact.querySelectorAll('.impact-gauge span')]
+  const gauge = impact.querySelector('.impact-gauge')
   const criteriaLines = new Map([...impact.querySelectorAll('[data-criterion]')]
     .map((line) => [line.dataset.criterion, line]))
-  // dégradé de FOND de la jauge, du plus sombre au plus clair (Figma) ;
-  // le palier courant est boosté à 72 % + contour blanc
-  const GAUGE_BASE = [0.08, 0.14, 0.22, 0.31, 0.45]
   let previousCriteria = new Map(projectCriteria({}).map((c) => [c.key, c.value]))
   const hotTimers = new Map()
 
@@ -327,21 +318,19 @@ export function mountConfigurator() {
     // premier.
     impact.querySelector('[data-tier]').textContent = done ? tierLabel(score) : ''
 
-    // jauge : dégradé de fond, palier courant contouré et boosté
-    const currentStep = done ? Math.min(4, Math.floor(score / 20)) : -1
-    gaugeSegments.forEach((segment, i) => {
-      const isCurrent = i === currentStep
-      segment.classList.toggle('active', isCurrent)
-      segment.style.backgroundColor = `rgba(255,255,255,${isCurrent ? 0.72 : GAUGE_BASE[i]})`
-    })
+    paintGauge(gauge, done ? score : null)
 
     // détail : mise à jour EN PLACE — la barre glisse, la ligne modifiée
     // s'illumine brièvement (highlight demandé)
     for (const criterion of projectCriteria(choices)) {
       const line = criteriaLines.get(criterion.key)
       line.querySelector('.value').textContent = `${criterion.value}/${criterion.max}`
-      line.querySelector('.impact-line-fill').style.width =
-        `${(criterion.value / criterion.max) * 100}%`
+      const share = (criterion.value / criterion.max) * 100
+      const fill = line.querySelector('.impact-line-fill')
+      fill.style.width = `${share}%`
+      // le dégradé d'eau couvre toute la piste : une barre courte reste bleue,
+      // une barre pleine finit dans le vert du palier « Dégradé »
+      fill.style.backgroundSize = share > 0 ? `${(10000 / share).toFixed(1)}% 100%` : ''
       if (previousCriteria.get(criterion.key) !== criterion.value) {
         line.classList.add('is-hot')
         clearTimeout(hotTimers.get(criterion.key))
