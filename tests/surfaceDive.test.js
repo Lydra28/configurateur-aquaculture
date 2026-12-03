@@ -47,11 +47,16 @@ test('au cadrage du décor, le recollage est celui d’avant ; en surface la cib
   assert.ok(Math.abs(split.uniforms.uLine.value - (2 / 3 - 0.5)) < 1e-9)
   assert.equal(split.rtAbove.height, Math.round(900 * (1 / 3 + PROFILE_LIMIT + 0.5)))
   assert.equal(split.rtBelow.height, before[3])
+  // en surface, seul le haut de l'image immergée est rendu
+  assert.ok(split.rtBelow.scissorTest && split.rtBelow.scissor.y > 0.6 * split.rtBelow.height)
+  assert.equal(split.rtBelow.scissor.y + split.rtBelow.scissor.w, split.rtBelow.height)
   split.setDive(0.2, 0.5) // en descente : la cible ne change pas de taille
   assert.equal(split.rtAbove.height, Math.round(900 * (1 / 3 + PROFILE_LIMIT + 0.5)))
   split.setDive(0, 0)
   assert.deepEqual([split.uniforms.uLine.value, split.uniforms.uAboveSpan.value, split.rtAbove.height, split.rtBelow.height], before)
   assert.equal(split.uniforms.uDive.value, 0)
+  assert.equal(split.rtBelow.scissorTest, false)
+  assert.equal(split.rtBelow.scissor.w, split.rtBelow.height)
 })
 
 test('redemander la même vue ne relance pas la transition ; un demi-tour repart de là où on est', () => {

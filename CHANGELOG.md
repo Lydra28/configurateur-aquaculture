@@ -1517,3 +1517,8 @@ Cadrage : `cadrage/2026-12-02-cadrage-interface.md` (projet EGX), direction « L
 
 - Changement transverse : sous 30 images/s, `AdaptiveResolution` descend un cran toutes les 30 images au lieu de 90. Mesuré en 1920×1080 densité 2 : fluide en ~15 s après le chargement au lieu de ~25 s (dont 5 s d'échauffement ignorées). Au-dessus de 30 images/s, rien ne change.
 - Reste : la vue de surface (écrans A et B) coûte ~3 ms de plus par image que le décor en 2560×1440 (18,4 ms contre 15,5 ms, anticrénelage déjà coupé) : le ciel rendu en plus. Non traité.
+
+## 03/12/2026 — vue de surface allégée (Claude, retour de Romain « ça rame sur les deux premiers écrans »)
+
+- En surface, on ne voit que le haut de l'image immergée (le reste glisse sous l'écran) : `WaterlineSplit._clipBelow` ne rend plus que cette partie (ciseau sur `rtBelow`, ~70 % de la passe immergée en moins aux écrans A et B). Le ciseau se rouvre au fil de la descente ; au cadrage du décor il est coupé (testé).
+- Mesuré en 2560×1440 : écran d'accueil à ~16 ms par image, contre 18,4 ms avant et 15,5 ms avec le code d'avant la plongée.

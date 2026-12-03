@@ -199,6 +199,20 @@ export class WaterlineSplit {
     const below = this.fitBands ? this.baseLine + PROFILE_LIMIT : 1
     this.rtAbove.setSize(w, Math.round(h * above))
     this.rtBelow.setSize(w, Math.round(h * below))
+    this._clipBelow()
+  }
+
+  /**
+   * En surface, l'image immergée glisse sous le bas de l'écran : on n'en voit
+   * que le haut. Le reste n'est pas rendu (ciseau), sinon les deux premiers
+   * écrans paient tout le monde sous-marin pour 17 % d'écran.
+   */
+  _clipBelow() {
+    const { width, height } = this.rtBelow
+    // bas visible de la texture, là où la houle porte la ligne au plus haut ; 2 px de garde
+    const hidden = Math.max(0, Math.floor(height * this.dive / (this.baseLine + PROFILE_LIMIT)) - 2)
+    this.rtBelow.scissor.set(0, hidden, width, height - hidden)
+    this.rtBelow.scissorTest = hidden > 0
   }
 
   /**
@@ -212,6 +226,7 @@ export class WaterlineSplit {
     this.dive = Math.min(dive, lift)
     this.uniforms.uDive.value = this.dive
     this.uniforms.uLine.value = this.baseLine - this.dive
+    this._clipBelow()
     if (lift === this.lift) return
     this.lift = lift
     this.uniforms.uAboveSpan.value = 1 - this.baseLine + PROFILE_LIMIT + lift
