@@ -147,10 +147,12 @@ export class StaticShot {
    * (fraction d'écran) : c'est l'image que le compositeur montre dans les
    * creux de houle. Refermé aussitôt — cadrage, ancrages et asservissement
    * solaire continuent de raisonner sur la bande seule.
+   * `lift` ouvre de même vers le HAUT : le ciel que la plongée du parcours
+   * découvre quand la ligne d'eau descend.
    */
-  openAboveMargin(margin) {
+  openAboveMargin(margin, lift = 0) {
     const bandHeight = innerHeight * this._aboveBand
-    this.above.setViewOffset(innerWidth, bandHeight, 0, 0, innerWidth, bandHeight + innerHeight * margin)
+    this.above.setViewOffset(innerWidth, bandHeight, 0, -innerHeight * lift, innerWidth, bandHeight + innerHeight * (margin + lift))
   }
 
   closeAboveMargin() {

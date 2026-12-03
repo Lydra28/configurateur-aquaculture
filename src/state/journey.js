@@ -35,6 +35,15 @@ export function isIntro(step) {
   return INTRO_STEPS.includes(step)
 }
 
+/* Vue de surface : A et B se regardent depuis la côte, la ligne d'eau en bas
+   de l'écran ; le regard plonge en arrivant sur C (demande de Romain). */
+const SURFACE_STEPS = ['accueil', 'surface']
+
+/** L'étape se regarde-t-elle depuis la surface ? */
+export function isSurface(step) {
+  return SURFACE_STEPS.includes(STEPS[indexOf(step)])
+}
+
 /* Écran de configurator.js (setScreen) qui correspond à chaque étape après
    l'introduction : le parcours mène, la machine d'écrans F/G/H suit. */
 const SCREEN_OF = { choix: 'config', resultat: 'result', conclusion: 'cta' }

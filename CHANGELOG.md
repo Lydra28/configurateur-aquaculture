@@ -1503,3 +1503,12 @@ Cadrage : `cadrage/2026-12-02-cadrage-interface.md` (projet EGX), direction « L
 - Additif et débrayable : panneau debug « Fond », curseurs « Ombres portées » et « Ombre au pied des blocs » (0 = le sable d'avant).
 - Mesuré (1080p, passe immergée, même session) : 7,6 à 8,3 ms sans, 7,9 à 8,2 ms avec ; cuisson 5 ms. La première version (48 disques additionnés par pixel) coûtait 1,5 ms par image : abandonnée.
 - Limites : seul le sable reçoit l'ombre (pas l'herbier, la faune ni les roches entre elles) ; les ombres sont des disques, pas la silhouette exacte ; le kelp ne projette rien.
+
+## 03/12/2026 — plongée du parcours (Claude, demande de Romain)
+
+- Écrans A et B : on regarde depuis la surface. La ligne d'eau descend d'un demi-écran (il reste ~17 % d'eau en bas), le ciel et la mer occupent le reste. En arrivant sur C, l'image glisse en 3,2 s jusqu'au cadrage du décor (1/3 émergé, 2/3 immergés).
+- Les caméras ne bougent pas : c'est l'image composée qui glisse (`WaterlineSplit.setDive`, uniforms `uDive` et `uAboveSpan`). La caméra émergée s'ouvre vers le haut pour le ciel en plus (`StaticShot.openAboveMargin(margin, lift)`), seulement tant qu'on est en surface. Cages, kelp et faune restent placés comme avant ; à `dive = 0` le recollage est identique à l'ancien (testé).
+- `src/camera/SurfaceDive.js` (nouveau) : la transition, sans DOM. `NEMO.dive.go(true | false, { instant })`. `isSurface(step)` dans `state/journey.js` dit quelles étapes se regardent d'en haut.
+- Parcours : `--jr-waterline` et `--jr-dive` écrites par `applyDive` (main.js) ; le texte de B remonte dans le ciel pour ne pas couvrir les cages, celui de C n'apparaît qu'au dernier tiers de la descente.
+- `prefers-reduced-motion` : pas de descente, la vue change d'un coup.
+- Limites : en surface la passe émergée rend 2,3 fois plus de pixels (surtout du ciel), coût non mesuré ; mouvement jugé sur une suite de captures, pas en vidéo.

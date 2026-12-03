@@ -1,5 +1,5 @@
 import './journey.css'
-import { STEPS, INTRO_STEPS, nextStep, isIntro, screenOf } from '../state/journey.js'
+import { STEPS, INTRO_STEPS, nextStep, isIntro, isSurface, screenOf } from '../state/journey.js'
 import { mountGuide } from './guide.js'
 import { mountRecap } from './recap.js'
 
@@ -123,6 +123,8 @@ export function mountJourney() {
   function go(step) {
     if (!STEPS.includes(step)) throw new Error(`Étape inconnue : ${step}`)
     if (current) document.body.classList.remove(`jr-at-${current}`)
+    // la première étape se pose sans transition : on arrive déjà en surface
+    window.NEMO.dive.go(isSurface(step), { instant: current === null })
     current = step
     document.body.classList.add(`jr-at-${step}`)
     const intro = isIntro(step)

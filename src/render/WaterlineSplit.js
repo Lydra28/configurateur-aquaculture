@@ -45,6 +45,8 @@ uniform float uProfile[PROFILE_N]; // profil de la houle en fraction d'écran,
 uniform vec3  uFoamColor; // crête d'écume — blanche saine, beige quand l'eau se charge
 uniform float uAboveMargin; // marge rendue SOUS la ligne moyenne par la caméra émergée
 uniform float uAboveRigid;  // 1 = monde émergé découpé par la houle ; 0 = étiré (ancien)
+uniform float uAboveSpan;   // part d'écran couverte par la texture émergée (bande + marge + ciel de la plongée)
+uniform float uDive;        // plongée du parcours : part d'écran dont la ligne est descendue (0 = décor)
 uniform vec3  uGlare;       // x = force (0 = brut), y = genou, z = plage au-dessus du genou
 
 in vec2 vUv;
@@ -90,18 +92,21 @@ void main() {
     // moyenne. La houle la DÉCOUPE sans l'étirer — étirée colonne par
     // colonne, tout ce qui flotte (collerettes des cages) se tordait avec
     // le profil. La marge fournit l'image que les creux découvrent.
+    // Pendant la plongée la texture porte en plus le ciel au-dessus de la
+    // bande : elle garde son échelle, on en voit seulement davantage.
     float band = 1.0 - uLine;
-    float v0 = uAboveMargin / (band + uAboveMargin);
-    float rigid = (vUv.y - uLine + uAboveMargin) / (band + uAboveMargin);
-    float stretched = v0 + (1.0 - v0) * (vUv.y - line) / max(1.0 - line, 1e-3);
+    float v0 = uAboveMargin / uAboveSpan;
+    float rigid = (vUv.y - uLine + uAboveMargin) / uAboveSpan;
+    float stretched = v0 + (vUv.y - line) / max(1.0 - line, 1e-3) * band / uAboveSpan;
     color = softenGlare(texture(tAbove, vec2(vUv.x, mix(stretched, rigid, uAboveRigid))).rgb);
   } else {
     // Monde immergé : étiré jusqu'à la ligne, le haut des filets suit la houle.
-    float vb = uvBelow.y / max(line, 1e-3);
+    // (plongée : l'image descend sans s'écraser, on n'en voit que le haut)
+    float vb = (uvBelow.y + uDive) / max(line + uDive, 1e-3);
     color = texture(tBelow, vec2(uvBelow.x, vb)).rgb * uBelowGain;
     // La lumière entre par la surface : sans le plafond de vagues (retiré),
     // c'est ce dégradé qui dit « on est juste sous l'eau ».
-    float depthBelow = clamp((line - vUv.y) / max(line, 1e-3), 0.0, 1.0);
+    float depthBelow = clamp((line - vUv.y) / max(line + uDive, 1e-3), 0.0, 1.0);
     color *= mix(1.45, 1.0, smoothstep(0.0, 0.38, depthBelow));
   }
 
@@ -127,6 +132,11 @@ export class WaterlineSplit {
     this.fitBands = true
     // Anti-éblouissement du monde émergé : 0 = image brute (A/B au panneau debug).
     this.glare = 1
+    // Plongée du parcours : `lift` = ciel rendu en plus au-dessus de la bande
+    // émergée (part d'écran), `dive` = descente de la ligne d'eau (≤ lift).
+    this.lift = 0
+    this.dive = 0
+    this._size = null
 
     // Anticrénelage : l'`antialias` du renderer ne lisse que le canvas, or
     // tout le décor est dessiné dans ces deux cibles — c'est donc ICI que les
@@ -153,6 +163,8 @@ export class WaterlineSplit {
       uFoamColor: { value: new THREE.Color(0.94, 0.97, 1.0) },
       uAboveMargin: { value: PROFILE_LIMIT },
       uAboveRigid: { value: 1 },
+      uAboveSpan: { value: 1 - this.baseLine + PROFILE_LIMIT },
+      uDive: { value: 0 },
       uGlare: { value: new THREE.Vector3(1, 0.5, 0.7) },
     }
 
@@ -182,10 +194,28 @@ export class WaterlineSplit {
     // deux mondes en pleine hauteur calculait ~2 fois trop de pixels. Chaque
     // cible prend la hauteur de sa bande, plus la marge de houle (là où la
     // ligne s'écarte le plus, la texture est affichée à 1:1, jamais agrandie).
-    const above = this.fitBands ? 1 - this.baseLine + PROFILE_LIMIT : 1
+    this._size = [width, height, pixelRatio]
+    const above = (this.fitBands ? 1 - this.baseLine + PROFILE_LIMIT : 1) + this.lift
     const below = this.fitBands ? this.baseLine + PROFILE_LIMIT : 1
     this.rtAbove.setSize(w, Math.round(h * above))
     this.rtBelow.setSize(w, Math.round(h * below))
+  }
+
+  /**
+   * Plongée du parcours. La cible émergée ne s'agrandit que le temps où on
+   * est en surface (`lift`), pas à chaque image de la descente.
+   * @param dive part d'écran dont la ligne d'eau descend (0 = décor)
+   * @param lift ciel rendu en plus au-dessus de la bande ; la caméra émergée
+   *             doit s'ouvrir d'autant (StaticShot.openAboveMargin)
+   */
+  setDive(dive, lift) {
+    this.dive = Math.min(dive, lift)
+    this.uniforms.uDive.value = this.dive
+    this.uniforms.uLine.value = this.baseLine - this.dive
+    if (lift === this.lift) return
+    this.lift = lift
+    this.uniforms.uAboveSpan.value = 1 - this.baseLine + PROFILE_LIMIT + lift
+    if (this._size) this.setSize(...this._size)
   }
 
   get samples() { return this.rtBelow.samples }

@@ -33,6 +33,7 @@ import { createEcosystemStore } from './state/ecosystem.js'
 import { ScenarioDirector, resolveScenario, PRESETS } from './state/scenario.js'
 import { composeImpact } from './state/impact.js'
 import { DayDirector } from './state/dayCycle.js'
+import { SurfaceDive, DIVE_LIFT } from './camera/SurfaceDive.js'
 import { createDebugPanel } from './ui/DebugPanel.js'
 import { mountConfigurator } from './ui/configurator.js'
 import { mountDayPicker } from './ui/dayPicker.js'
@@ -197,6 +198,28 @@ const store = createEcosystemStore()
 // placés par rapport au regard sortaient du champ.
 const FRAMING_AZIMUTH = store.derived.sunAzimuth
 const day = new DayDirector(store)
+// Plongée du parcours : en surface aux premiers écrans, puis le regard descend.
+const dive = new SurfaceDive()
+const STILL = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+let divePublished = -1
+
+/** Applique la plongée au recollage et donne la ligne d'eau aux écrans du parcours (CSS). */
+function applyDive(dt) {
+  const value = dive.update(dt)
+  // la cible émergée ne porte le ciel en plus que tant qu'on n'est pas arrivé
+  const lifted = split.lift > 0
+  split.setDive(value * DIVE_LIFT, value > 0 ? DIVE_LIFT : 0)
+  // La vue de surface rend 2,3 fois plus de ciel : ce que la résolution
+  // adaptative a conclu pendant ce temps ne vaut pas pour le décor.
+  if (lifted && split.lift === 0) resolution.rearm()
+  if (value === divePublished) return
+  divePublished = value
+  // sur le parcours seul (son unique lecteur) : écrit sur :root, chaque image
+  // de la descente invaliderait le style de toute la page
+  const root = (document.getElementById('journey') ?? document.documentElement).style
+  root.setProperty('--jr-waterline', `${((1 - split.uniforms.uLine.value) * 100).toFixed(3)}vh`)
+  root.setProperty('--jr-dive', value.toFixed(4))
+}
 
 /**
  * Distribution des grandeurs d'IMPACT au décor — chemin unique, emprunté
@@ -366,7 +389,7 @@ function renderAbove() {
   ambientLight.color.copy(SURFACE_AMBIENT)
   ambientLight.intensity = 0.9
   ocean.update(elapsed, shot.above)
-  shot.openAboveMargin(PROFILE_LIMIT)
+  shot.openAboveMargin(PROFILE_LIMIT, split.lift)
   renderer.setRenderTarget(split.rtAbove)
   renderer.render(scene, shot.above)
   shot.closeAboveMargin()
@@ -403,6 +426,7 @@ function frame() {
 
   panel?.tick(dt)
   day.update(dt)
+  applyDive(dt)
   shot.update(dt)
   shot.aimSun(sky.sunDirection, SUN_FRAMING, dt, store.derived.sunElevation)
 
@@ -516,6 +540,8 @@ window.NEMO = {
     v.project(shot.above)
     return { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight, z: v.z }
   },
+  /** Plongée du parcours : go(true) = vue de surface, go(false) = cadrage du décor. */
+  dive: { go: (surface, options) => dive.go(surface, { ...options, instant: options?.instant || STILL }) },
 }
 
 // ÉCRAN F : le panneau du configurateur, câblé sur NEMO.scenario.

@@ -6,7 +6,10 @@
    ===================================================================== */
 
 :root {
+  /* Ligne d'eau et plongée : réécrites par main.js (applyDive) quand le regard
+     est en surface (--jr-dive : 1 = en surface, 0 = cadrage du décor). */
   --jr-waterline: 33.333vh;
+  --jr-dive: 0;
   /* voiles teintés abysse (theme.css) plutôt que noirs : on reste dans l'eau */
   --jr-veil: rgba(0, 29, 47, 0.62);
   --jr-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -101,7 +104,9 @@
 /* B : posé juste au-dessus de la ligne d'eau, dans la bande de ciel */
 .jr-screen[data-step='surface'] {
   top: 24px;
-  height: calc(var(--jr-waterline) - 56px);
+  /* vu de la surface, la mer et les cages occupent ~30 vh au-dessus de la
+     ligne : le texte remonte dans le ciel pour ne pas les couvrir */
+  height: calc(var(--jr-waterline) - 56px - var(--jr-dive) * 30vh);
   justify-content: safe flex-end;
   transform: translate(-50%, 16px);
 }
@@ -113,7 +118,15 @@
   justify-content: safe center;
   transform: translate(-50%, -24vh);
 }
-.jr-screen[data-step='plongee'].is-active { transform: translate(-50%, 0); }
+.jr-screen[data-step='plongee'].is-active {
+  transform: translate(-50%, 0);
+  /* pendant la descente la bande d'eau est encore trop mince pour le texte :
+     il n'apparaît que dans le dernier tiers de la plongée */
+  opacity: clamp(0, calc(1 - var(--jr-dive) * 3), 1);
+  /* pas de transition sur l'opacité : la variable change à chaque image, la
+     transition repartirait sans cesse et le texte surgirait d'un coup à la fin */
+  transition: transform var(--jr-slow) var(--jr-ease) 0.25s, visibility 0s;
+}
 /* D, E : à droite du panneau */
 .jr-screen[data-step='role'],
 .jr-screen[data-step='score'] {

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  STEPS, INTRO_STEPS, nextStep, isIntro, screenOf,
+  STEPS, INTRO_STEPS, nextStep, isIntro, isSurface, screenOf,
   DECISIONS, guideKey, countDecisions, canAdvance, progressLabel,
 } from '../src/state/journey.js'
 import { COMPONENTS } from '../src/state/scenario.js'
@@ -20,6 +20,11 @@ test('l’introduction s’arrête au configurateur', () => {
   assert.deepEqual(INTRO_STEPS, ['accueil', 'surface', 'plongee', 'role', 'score'])
   assert.equal(isIntro('score'), true)
   assert.equal(isIntro('choix'), false)
+})
+
+test('on regarde depuis la surface jusqu’à la plongée, plus jamais ensuite', () => {
+  assert.deepEqual(STEPS.filter(isSurface), ['accueil', 'surface'])
+  assert.throws(() => isSurface('raccourci'), /Étape inconnue/)
 })
 
 test('une étape inconnue est une erreur, pas un saut silencieux', () => {
