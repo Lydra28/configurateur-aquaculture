@@ -1483,3 +1483,13 @@ Cadrage : `cadrage/2026-12-02-cadrage-interface.md` (projet EGX), direction « L
 - H : « Signer la pétition » en bouton principal (verre plus dense).
 - Tablette : le texte de D et E devient une vitre nacrée. Petit écran hors expérience : fond abysse.
 - Panneaux qui défilent (configurateur, impact, récap) : plus de barre de défilement ; fil nacré dessiné en fond (`--nacre-ring`) pour qu'il reste en place pendant le défilement.
+
+## 03/12/2026 — interface, lot 5 : finitions et accessibilité (Claude, branche `ui-configurateur`)
+
+- Contraste : verre un cran plus teinté, textes secondaires éclaircis, halo serré derrière les petits textes (variante B validée sur planche). Mesuré sur le rendu : tous les petits textes ≥ 4:1, la plupart ≥ 4,5:1. Sélecteur du moment plus teinté (posé sur le ciel).
+- Focus : anneau d'écume au clavier seulement (`src/ui/inputModality.js` publie `html[data-input]`) ; à la souris, aucun anneau même quand le parcours donne le focus.
+- Écran G de 700 à 900 px : le sélecteur du moment se range à droite de la colonne (il passait sous le récap).
+- Mouvement réduit : odomètre, jauge, barres, glissements de G et H-1 posés d'un coup.
+- Découpe sans changement visuel : `configurator.js` → `icons.js`, `odometer.js`, `impactPanel.js`, `resultScreens.js` ; `configurator.css` → `impact.css`, `result.css` (importés juste après, ordre de cascade gardé). Plus aucun fichier > 300 lignes ni fonction > 40 lignes dans `src/ui`.
+- Relecture : verre recalculé une fois par image au plus (seuil 2 px), scans ignorés pour nos propres filtres, goutte arrêtée si la vitre se masque, `aria-modal` sur le voile H-1.
+- Mesure : lentilles des boutons −3 à −5 % d'images/s (sous le seuil de 10 %), gardées.
