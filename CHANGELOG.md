@@ -1624,3 +1624,13 @@ Cadrage : `cadrage/2026-12-02-cadrage-interface.md` (projet EGX), direction « L
 - Débrayable : `?flore=0` et `?roches=0` ; géométries d'avant vérifiées identiques, sommet par sommet. Les blocs détaillés sont coupés sous `?pbr`.
 - Mesuré en alternance dans la même page (1920×911) : RTX 4060, 9,8 ms avant et 10,2 après à ×1,5, identique à ×1 ; Radeon intégrée, pas plus lent (35,2 → 34,2 et 18,5 → 16,4). Scintillement inchangé (3,28 → 3,25). Mesures faites avant les dernières retouches de placement.
 - Limites : mouvement non jugé à l'œil ; l'herbier reste d'un vert très vif à côté du reste.
+
+## 22/12/2026 — kelp géant plus réaliste (Claude, demande de Romain « go améliorer les grosses algues »)
+
+- Refait d'après la vidéo réelle « kelp-mouvement-reel-lames » (`src/scene/kelpPlant.js`) : tige en brins bruns torsadés, un flotteur en poire à la base de chaque lame, lames longues qui s'arquent et filent surtout du côté du courant, sommet couché sous la surface. Avant : des triangles pendants autour de tiges maigres, une allure de sapin.
+- Matière (`src/scene/kelpMaterial.js`) : bords presque droits au lieu des festons, plis fins au lieu d'une nervure noire (le Macrocystis n'en a pas), teinte olive-ocre au lieu du vert citron, tiges brunes au lieu de bleutées.
+- Emplacements, nombre de colonnes, mouvement et recul de la forêt dans une eau dégradée : inchangés.
+- `KelpForest.js` (343 lignes) découpé : plant, matière, ancien plant (`kelpClassic.js`, géométrie vérifiée identique).
+- Débrayable : `?kelp=1` rend le kelp d'avant ; `?kelp=0` celui d'avant le 03/12.
+- Mesuré en alternance (1920×911, ×1,5) : RTX 4060, 8,8 ms avant et 8,8 après ; Radeon intégrée, 28,0 et 27,3. Scintillement 1,94 → 1,66, malgré 1,7 fois plus de triangles par pied.
+- Limites : mouvement contrôlé sur une suite d'images, pas en continu ; Firefox et Safari non testés.

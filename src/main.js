@@ -112,8 +112,8 @@ rocks.blockUniforms.uReefShade = reef.rockUniforms.uReefShade // un seul réglag
 underwater.group.add(reef.group)
 
 // Forêt de kelp géant : colonnes du fond à la surface, plantées par rapport au regard.
-// `?kelp=0` : le kelp d'avant (plant et matière), pour comparer deux onglets côte à côte.
-const kelp = new KelpForest({ current, detailed: new URLSearchParams(location.search).get('kelp') !== '0' })
+// `?kelp=1` : le kelp d'avant ; `?kelp=0` : celui d'avant le 03/12/2026. Pour comparer deux onglets.
+const kelp = new KelpForest({ current, version: { 0: 0, 1: 1 }[new URLSearchParams(location.search).get('kelp')] ?? 2 })
 underwater.group.add(kelp.group)
 
 const sardines = new Sardines({ count: 520, sheen: underwater.sheen })
