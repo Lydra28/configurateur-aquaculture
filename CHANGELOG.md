@@ -1605,3 +1605,12 @@ Cadrage : `cadrage/2026-12-02-cadrage-interface.md` (projet EGX), direction « L
 - Vérifié en 1920×911 : RTX 4060, ×1,5 atteint en une dizaine de secondes, 60 images/s ; Radeon intégrée, le supplément ne se déclenche pas (54 à 60 images/s à ×1). Rien ne change sur un écran à 150 % ou plus.
 - Limite : lenteur signalée par Romain non reproduite ; diagnostic fait sans voir son onglet.
 - Une machine trop juste pour la vue d'accueil (plus de ciel) n'aura pas non plus le supplément dans le décor.
+
+## 22/12/2026 — sable gris-beige (Claude, demande de Romain « go sable »)
+
+- Le sable passe du turquoise au gris-beige des photos « etoile-orange-sable » et « crabe-vert-sable ». Il ne recevait que la teinte de l'eau, alors que roches, algues et faune avaient une lumière presque neutre depuis le 30/11 : il reçoit maintenant la même, à luminosité égale (`src/scene/sandLight.js`), avec sa propre couleur (`src/shaders/sand.glsl.js`).
+- Réseau de lumière renforcé (× 1,3) pour garder le contraste sur un sol plus clair.
+- Le beige s'efface quand la vase s'installe : pire ferme identique à avant, ferme moyenne entre les deux. Barème et scores intacts.
+- Débrayable : `?sable=0`, ou `?debug` › Fond › « Sable beige ».
+- Essayé puis retiré : un grain fin, invisible à plus de 50 m et coûteux (~2 ms sur Radeon intégrée). Sans lui, écart de coût du même ordre que le bruit sur les deux cartes.
+- Limites : l'étoile de mer ressort un peu moins sur un sol clair ; la nuit, le sable tire légèrement vers le brun ; la variation d'une image à l'autre pendant un mouvement de caméra passe de 0,7 à 1,2 niveau sur 255.

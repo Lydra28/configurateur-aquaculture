@@ -80,6 +80,8 @@ scene.add(ocean.mesh)
 const underwater = new Underwater({ moundCount: 0, kelpCount: 0 })
 // `?degrade=0` : l'eau chargée d'avant (vert pâle), pour comparer deux onglets.
 underwater.darkMurk = new URLSearchParams(location.search).get('degrade') !== '0'
+// `?sable=0` : le sable turquoise d'avant, pour comparer deux onglets.
+if (new URLSearchParams(location.search).get('sable') === '0') underwater.floorUniforms.uSand.value = 0
 scene.add(underwater.group)
 // L'eau elle-même : dégradé vers la surface, lueur et rayons du soleil.
 const waterVolume = new WaterVolume(underwater.waterColor)

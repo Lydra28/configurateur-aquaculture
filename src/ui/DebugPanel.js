@@ -115,6 +115,7 @@ export function createDebugPanel(store, { onReset, grading, resolution, caustics
   if (floor) {
     const f = gui.addFolder('Fond').close()
     f.add(floor.uFloorDetail, 'value', 0, 2, 0.05).name('Relief du sable')
+    f.add(floor.uSand, 'value', 0, 1, 0.05).name('Sable beige (avant : 0)')
     // Ombres des blocs et des cages sur le sable ; 0 = le sable d'avant.
     if (underwater?.shadows) {
       f.add(underwater.shadows, 'strength', 0, 1.5, 0.05).name('Ombres portées')

@@ -3,9 +3,11 @@ import { fbm2D } from '../core/valueNoise.js'
 import { NOISE_GLSL } from '../shaders/noise.glsl.js'
 import { CAUSTICS_GLSL } from '../shaders/caustics.glsl.js'
 import { FLOOR_SHADOWS_GLSL } from '../shaders/floorShadows.glsl.js'
+import { SAND_GLSL } from '../shaders/sand.glsl.js'
 import { CausticLight } from './CausticLight.js'
 import { FishSheen } from './FishSheen.js'
 import { FloorShadows } from './FloorShadows.js'
+import { sandAmbient } from './sandLight.js'
 import { clamp, lerp } from '../core/math.js'
 import { murkFog, murkOf, tintMurk } from '../render/murk.js'
 
@@ -62,6 +64,7 @@ precision highp float;
 ${NOISE_GLSL}
 ${CAUSTICS_GLSL}
 ${FLOOR_SHADOWS_GLSL}
+${SAND_GLSL}
 
 uniform vec3  uLivingColor;
 uniform vec3  uDeadColor;
@@ -77,6 +80,8 @@ uniform float uCausticScale;
 uniform vec3  uCausticColor;
 uniform float uCausticTime;
 uniform float uFloorDetail;
+uniform float uSand;         // 1 = sable gris-beige, 0 = sable turquoise d'avant
+uniform vec3  uSandAmbient;
 uniform vec3  uCameraPos;
 
 in vec3 vWorldPos;
@@ -116,6 +121,8 @@ void main() {
   float life = clamp(uBiodiversity * colony * 1.4, 0.0, 1.0);
 
   vec3 albedo = mix(uDeadColor, uLivingColor, life);
+  float sand = uSand * cleanSand(uSediment);
+  albedo = mix(albedo, mix(SAND_BARE, SAND_FILM, life), sand);
   albedo *= 0.75 + 0.5 * mix(0.5, grain, life);
   // Le voile de sédiment recouvre tout, uniformément — c'est sa signature.
   albedo = mix(albedo, vec3(0.28, 0.26, 0.22), uSediment * 0.55);
@@ -133,13 +140,13 @@ void main() {
 
   // L'ambiante porte la visibilité (lumière déjà diffusée par le milieu), le
   // soleil ne fait plus que sculpter le relief.
-  vec3 ambient = normalize(max(uWaterColor, vec3(0.001))) * 0.62;
+  vec3 ambient = mix(normalize(max(uWaterColor, vec3(0.001))) * 0.62, uSandAmbient, sand);
   // Ombres des blocs et des cages. L'ambiante vient surtout d'en haut (le
   // disque clair de la surface) : un obstacle en retire donc une bonne part.
   vec2 shade = floorShadow(vWorldPos.xz);
   float lit = shade.x * shade.y;
   vec3 color = albedo * (ambient * mix(1.0, lit, 0.7) + uSunColor * diffuse * 1.6 * lit);
-  color += uCausticColor * caustic * albedo * lit;
+  color += uCausticColor * caustic * albedo * lit * mix(1.0, SAND_NET, sand);
 
   // Brouillard sous-marin : c'est lui qui donne la profondeur et qui se
   // referme quand l'eau se charge.
@@ -261,6 +268,8 @@ export class Underwater {
       uCausticTime: this.caustics.uniforms.uCausticTime,
       uFloorDetail: { value: 1.5 }, // micro-relief du sable ; 0 = coupé
       uCameraPos: { value: new THREE.Vector3() },
+      uSand: { value: 1 }, // 0 = sable turquoise d'avant
+      uSandAmbient: { value: new THREE.Color() },
       ...this.shadows.uniforms,
     }
     this.floor = new THREE.Mesh(
@@ -520,6 +529,7 @@ export class Underwater {
     const reach = clamp(1.25 - this._turbidity * 1.6, 0, 1)
     this.ambientColor.copy(this.waterColor).multiplyScalar(1 / peak).lerp(DOWNWELLING, this.ambientNeutral * reach)
 
+    sandAmbient(this.waterColor, this.ambientColor, this.floorUniforms.uSandAmbient.value)
     this.floorUniforms.uTime.value = elapsed
     this.floorUniforms.uCameraPos.value.copy(camera.position)
     this.floorUniforms.uSunColor.value.copy(this.lightColor)
