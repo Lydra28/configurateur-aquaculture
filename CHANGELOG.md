@@ -1593,17 +1593,14 @@ Cadrage : `cadrage/2026-12-02-cadrage-interface.md` (projet EGX), direction « L
 - Débrayable : `?degrade=0` rend l'eau d'avant.
 - Limites : la surface de la mer reste bleue au pire ; hors semaine d'arrivée (`NEMO.seek`), une eau chargée par la saison s'assombrit aussi ; mouvement de transition non jugé à l'œil.
 
-## 22/12/2026 — mer : fin des aplats (Claude, demande de Romain « go mer »)
+## 22/12/2026 — lot « mer » abandonné (décision de Romain)
 
-- Avant, la mer se lisait en deux tons, plaques pâles et bleu nuit : les rides tournées vers l'arrière étaient toutes ramenées au même angle, donc au même reflet. Elles sont maintenant redressées progressivement, et le reflet tient compte des rides trop fines pour l'écran (`src/shaders/seaFacets.glsl.js`, Fresnel moyen de Bruneton 2010).
-- La mer reflète un ciel plus haut, donc plus bleu ; l'écume des crêtes se déchire au lieu de faire un voile ; la nuit, l'eau s'éteint en partie pour ne pas trancher sur l'horizon. Le soleil et les feux gardent la normale d'origine.
-- Mesures sur image figée (RTX 4060, 2560×1440, 4×) : coût dans le bruit (environ 5,5 ms par image avant comme après) ; même constat sur la Radeon intégrée (30,2 ms avant, 30,1 après, shaders alternés dans la même page) ; scintillement divisé par plus de deux (3,49 → 1,29).
-- Débrayable : `?mer=0`, ou `?debug` › Surface › « Reflet par facettes ». Comparé à l'ancien shader : 201 valeurs sur environ 137 000 diffèrent, de 9 niveaux au plus.
-- Limites : la mer est plus sombre qu'avant ; la nuit, le relief des vagues est plus discret ; Firefox et Safari non testés.
+- Essai de reflet par facettes pour casser les deux tons de la mer (commit `25af034`), annulé par `git revert` : Romain trouve la surface d'avant plus immersive. Elle était devenue plus sombre, plus bleue et moins contrastée.
+- Si on y revient : repartir de ce commit, et garder le contraste et les reflets clairs.
 
 ## 22/12/2026 — netteté sur un écran à 100 % (Claude, retour de Romain « le localhost est flou »)
 
-- Sur un écran à l'échelle 100 %, la scène était calculée à un point par pixel : les rides fines de la mer s'effaçaient et la nouvelle mer, moins contrastée, paraissait floue. La page vise maintenant 1,5 (`src/render/AdaptiveResolution.js`).
+- Sur un écran à l'échelle 100 %, la scène était calculée à un point par pixel : les rides fines de la mer s'effaçaient et l'image paraissait floue. La page vise maintenant 1,5 (`src/render/AdaptiveResolution.js`).
 - Elle démarre à la définition de l'écran et monte par paliers si elle tient 60 images/s ; au premier ralentissement, elle revient à la pleine qualité de l'écran, et après deux échecs elle n'essaie plus. Étage séparé : les crans d'avant ne changent pas.
 - Vérifié en 1920×911 : RTX 4060, ×1,5 atteint en une dizaine de secondes, 60 images/s ; Radeon intégrée, le supplément ne se déclenche pas (54 à 60 images/s à ×1). Rien ne change sur un écran à 150 % ou plus.
 - Limite : lenteur signalée par Romain non reproduite ; diagnostic fait sans voir son onglet.

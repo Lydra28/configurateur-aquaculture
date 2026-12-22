@@ -182,7 +182,6 @@ export function createDebugPanel(store, { onReset, grading, resolution, caustics
       s.add(farm.netUniforms.uTwineAlpha, 'value', 0, 1, 0.02).name('Filet : force (avant : ?cages=0)')
     }
     s.add(ocean.uniforms.uRipple, 'value', 0, 2, 0.05).name('Rides fines')
-    s.add(ocean.uniforms.uFacets, 'value', 0, 1, 1).name('Reflet par facettes (avant : 0)')
     s.add(ocean.uniforms.uReflect, 'value', 0, 1.5, 0.05).name('Feux et ombre des cages')
   }
 
