@@ -103,7 +103,11 @@ const DETAILED_FLORA = new URLSearchParams(location.search).get('flore') !== '0'
 const flora = new Flora({ caustics: underwater.caustics, current, detailed: DETAILED_FLORA, rocks: rocks.footprints })
 underwater.group.add(flora.group)
 // Herbier dense, planté par rapport au regard : il remplace les touffes de zostère de Flora.
-const seagrass = new Seagrass({ caustics: underwater.caustics, rocks: rocks.footprints, current })
+// `?herbier=0` : les touffes d'avant (courtes, vert menthe), pour comparer deux onglets.
+const seagrass = new Seagrass({
+  caustics: underwater.caustics, rocks: rocks.footprints, current,
+  detailed: new URLSearchParams(location.search).get('herbier') !== '0',
+})
 underwater.group.add(seagrass.group)
 flora.setZosteraVisible(false)
 // Massifs rocheux composés, couverts de vie, plantés par rapport au regard.

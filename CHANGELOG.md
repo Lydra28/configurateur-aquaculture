@@ -1634,3 +1634,12 @@ Cadrage : `cadrage/2026-12-02-cadrage-interface.md` (projet EGX), direction « L
 - Débrayable : `?kelp=1` rend le kelp d'avant ; `?kelp=0` celui d'avant le 03/12.
 - Mesuré en alternance (1920×911, ×1,5) : RTX 4060, 8,8 ms avant et 8,8 après ; Radeon intégrée, 28,0 et 27,3. Scintillement 1,94 → 1,66, malgré 1,7 fois plus de triangles par pied.
 - Limites : mouvement contrôlé sur une suite d'images, pas en continu ; Firefox et Safari non testés.
+
+## 22/12/2026 — herbier plus réaliste (Claude, demande de Romain « go herbier »)
+
+- Refait d'après « zostère marine » et « herbier-posidonie-nappe » (`src/scene/seagrassTuft.js`) : brins plus longs, dressés au pied et couchés ensemble par le courant, pied sombre, pointes jaunies, près d'un brin sur trois brun. Avant : une pelouse vert menthe, courte et emmêlée.
+- La nappe varie : des plages vertes, d'autres plus ocre, et des touffes plus basses en lisière.
+- Emplacements, nombre de touffes et recul dans une eau trouble : inchangés (vérifié).
+- Débrayable : `?herbier=0` rend l'herbier d'avant, à l'identique.
+- Mesuré en alternance (1920×911) : Radeon intégrée, 30,6 ms avant et 30,8 après à ×1,5, 16,9 et 17,2 à ×1. RTX 4060 mesurée PC sur batterie, donc bridée : 13,6 et 14,0 à ×1,5. Scintillement 3,35 → 2,66, malgré 37 % de triangles en plus.
+- Limites : mouvement non jugé en continu ; RTX à remesurer sur secteur.

@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { buildDigitataGeometry } from '../src/scene/laminaria.js'
 import { buildFracturedBlock } from '../src/scene/fracturedBlock.js'
+import { buildSeagrassTuft } from '../src/scene/seagrassTuft.js'
 import { KELP_HEIGHT, buildKelpPlant } from '../src/scene/kelpPlant.js'
 
 const finite = (geometry) => geometry.attributes.position.array.every(Number.isFinite)
@@ -43,5 +44,16 @@ test('le kelp file dans le courant et ne dépasse pas la hauteur prévue', () =>
     assert.ok(max.x > -min.x, `graine ${seed} : ${min.x} / ${max.x}`)
     const side = geometry.attributes.aSide.array
     assert.ok(side.every((v) => Math.abs(v) <= 1 || Math.abs(v - 50) <= 1))
+  }
+})
+
+test('la touffe d\'herbier se couche dans le courant sans passer sous le sable', () => {
+  for (const seed of [23, 59, 113]) {
+    const geometry = buildSeagrassTuft(seed)
+    assert.ok(finite(geometry))
+    geometry.computeBoundingBox()
+    const { min, max } = geometry.boundingBox
+    assert.ok(max.x > -min.x, `graine ${seed} : ${min.x} / ${max.x}`)
+    assert.ok(min.y > -0.05 && max.y > 0.7 && max.y < 1.5, `graine ${seed} : ${min.y} à ${max.y}`)
   }
 })

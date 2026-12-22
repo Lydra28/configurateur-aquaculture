@@ -4,6 +4,7 @@ import { clamp, lerp, smoothstep, viewAngleOf } from '../core/math.js'
 import { FLOOR_Y, floorHeight } from './Underwater.js'
 import { leafLight } from './leafLight.js'
 import { createSwayMaterial, currentYaw } from './swayMaterial.js'
+import { buildSeagrassTuft, tuftTint } from './seagrassTuft.js'
 
 /**
  * Herbier de zostère — d'après les photos fournies par Romain le 30/11/2026
@@ -53,7 +54,7 @@ function seededRandom(seed) {
   }
 }
 
-/** Une touffe : une quinzaine de brins couchés vers +x (le courant, en repère local). */
+/** Touffe d'avant, `?herbier=0` seulement (l'actuelle : `seagrassTuft.js`) : une quinzaine de brins couchés vers +x (le courant, en repère local). */
 function buildTuftGeometry(seed) {
   const rnd = seededRandom(seed)
   const positions = [], colors = [], heights = [], phases = [], indices = []
@@ -101,8 +102,12 @@ function buildTuftGeometry(seed) {
 }
 
 export class Seagrass {
-  /** @param rocks emprises des blocs rocheux, `[{ x, z, radius }]` (Rocks.footprints) */
-  constructor({ caustics = null, rocks = [], current = { value: new THREE.Vector2(1, 0) } } = {}) {
+  /**
+   * @param rocks emprises des blocs rocheux, `[{ x, z, radius }]` (Rocks.footprints)
+   * @param detailed false = la touffe et les teintes d'avant, pour comparer (`?herbier=0`)
+   */
+  constructor({ caustics = null, rocks = [], current = { value: new THREE.Vector2(1, 0) }, detailed = true } = {}) {
+    this._detailed = detailed
     this.group = new THREE.Group()
     this._rocks = rocks
     this._avoid = rocks
@@ -113,7 +118,7 @@ export class Seagrass {
       uCurrent: current,
       uGrassLean: { value: 0 }, // les brins sont déjà couchés dans leur géométrie
     }
-    this.glow = 0.9 // réglage debug : pointes allumées à contre-jour
+    this.glow = detailed ? 0.6 : 0.9 // réglage debug : pointes allumées à contre-jour
     this._alive = 1
     this._stress = 0
     this._placed = false
@@ -122,14 +127,14 @@ export class Seagrass {
     const material = createSwayMaterial(this.uniforms, caustics)
 
     this._pops = [23, 59, 113].map((seed) => {
-      const mesh = new THREE.InstancedMesh(buildTuftGeometry(seed), material, TUFTS_PER_VARIANT)
+      const mesh = new THREE.InstancedMesh((detailed ? buildSeagrassTuft : buildTuftGeometry)(seed), material, TUFTS_PER_VARIANT)
       mesh.frustumCulled = false
       mesh.count = 0 // rien avant le placement par rapport au regard
       const colors = new Float32Array(TUFTS_PER_VARIANT * 3)
       mesh.instanceColor = new THREE.InstancedBufferAttribute(colors, 3)
       mesh.instanceColor.setUsage(THREE.DynamicDrawUsage)
       this.group.add(mesh)
-      return { mesh, colors, shades: new Float32Array(TUFTS_PER_VARIANT) }
+      return { mesh, colors, shades: new Float32Array(TUFTS_PER_VARIANT), tints: Array(TUFTS_PER_VARIANT).fill([1, 1, 1]) }
     })
   }
 
@@ -150,14 +155,14 @@ export class Seagrass {
   _tint() {
     this._tinted = this._alive
     const s = this._stress
-    for (const { mesh, colors, shades } of this._pops) {
+    for (const { mesh, colors, shades, tints } of this._pops) {
       // les touffes sont tirées au hasard : en réduire le nombre éclaircit toute la nappe
       if (this._placed) mesh.count = Math.round(TUFTS_PER_VARIANT * clamp(this._alive, 0.03, 1))
       for (let i = 0; i < TUFTS_PER_VARIANT; i++) {
-        const shade = shades[i]
-        colors[i * 3] = lerp(1.0, 0.72, s) * shade
-        colors[i * 3 + 1] = lerp(1.0, 0.55, s * s) * shade
-        colors[i * 3 + 2] = lerp(1.0, 0.3, s) * shade
+        const shade = shades[i], tint = tints[i]
+        colors[i * 3] = lerp(1.0, 0.72, s) * shade * tint[0]
+        colors[i * 3 + 1] = lerp(1.0, 0.55, s * s) * shade * tint[1]
+        colors[i * 3 + 2] = lerp(1.0, 0.3, s) * shade * tint[2]
       }
       mesh.instanceColor.needsUpdate = true
     }
@@ -171,9 +176,9 @@ export class Seagrass {
     // tirage repris de zéro : un second appel redonne le même herbier
     const rnd = seededRandom(20261130)
     const dummy = new THREE.Object3D()
-    for (const { mesh, shades } of this._pops) {
+    for (const { mesh, shades, tints } of this._pops) {
       for (let i = 0; i < TUFTS_PER_VARIANT; i++) {
-        let x = 0, z = 0, da = 0, placed = false
+        let x = 0, z = 0, da = 0, heart = 1, placed = false
         // Tirage par rejet : des nappes aux contours naturels (bruit), plus
         // denses près de l'œil, jamais sur un bloc. Borné : une touffe qui
         // ne trouve pas sa place n'est pas plantée (échelle nulle).
@@ -196,6 +201,7 @@ export class Seagrass {
             * (1 - smoothstep(RIGHT_MEADOW.reach - 20, RIGHT_MEADOW.reach, r * Math.cos(da)))
           const patch = fbm2D(x * 0.034 + 11.3, z * 0.034 - 4.7, 3) + rightSide
           // cœur dense, lisière diffuse : la probabilité monte avec le bruit
+          heart = clamp((patch + 0.02) * 4.5, 0, 1)
           placed = rnd() < clamp((patch + 0.02) * 9, 0, 1) && !this._onRock(x, z)
         }
         dummy.position.set(x, FLOOR_Y + floorHeight(x, z) - 0.03, z)
@@ -203,10 +209,14 @@ export class Seagrass {
         // Agrandi, comme toute la flore du décor (vue de loin, façon coupe
         // illustrée) : à l'échelle réelle, une touffe ferait dix pixels.
         // (l'amincissement au bord du cadre est fait par le matériau)
-        dummy.scale.setScalar(placed ? 2.4 + rnd() * 2.0 : 0)
+        // (touffes plus basses en lisière : la nappe s'arrêtait comme un mur)
+        const edge = this._detailed ? lerp(0.45, 1, heart) : 1
+        dummy.scale.setScalar(placed ? (2.4 + rnd() * 2.0) * edge : 0)
         dummy.updateMatrix()
         mesh.setMatrixAt(i, dummy.matrix)
         shades[i] = 0.78 + rnd() * 0.34
+        // des plages plus vertes et d'autres vieillies : une nappe n'est jamais d'une seule teinte
+        if (this._detailed) tints[i] = tuftTint(clamp(0.45 + fbm2D(x * 0.09 - 3.1, z * 0.09 + 8.7, 2) * 1.6, 0, 1))
       }
       mesh.instanceMatrix.needsUpdate = true
     }

@@ -146,7 +146,7 @@ export function createDebugPanel(store, { onReset, grading, resolution, caustics
   // (décocher = le décor d'avant) ; les lueurs à 0 coupent le contre-jour.
   if (flora && seagrass) {
     const f = gui.addFolder('Flore basse').close()
-    f.add(seagrass.group, 'visible').name('Herbier détaillé')
+    f.add(seagrass.group, 'visible').name('Herbier dense')
       .onChange((on) => flora.setZosteraVisible(!on))
     f.add(seagrass.uniforms.uGrassSway, 'value', 0, 2, 0.05).name("Mouvement de l'herbier")
     f.add(seagrass, 'glow', 0, 1.5, 0.05).name("Lueur de l'herbier")
