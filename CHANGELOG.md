@@ -1574,3 +1574,12 @@ Cadrage : `cadrage/2026-12-02-cadrage-interface.md` (projet EGX), direction « L
 - Débrayable : `?cages=0` rend le filet d'avant. Réglages dans `?debug` › Surface.
 - Mesures (RTX 4060, 2560×1440, 4×) : 5,19 ms par image avant, 5,06 après, écart dans le bruit. Scintillement au balayage de caméra : 0,321 avant, 0,325 après.
 - Limites : non mesuré sur carte intégrée, Firefox ni Safari ; mailles d'environ 1 m, agrandies pour rester lisibles de loin.
+
+## 22/12/2026 — lumière : ciel, soir et ligne d'eau (Claude, demande de Romain « go lot 1 »)
+
+- Ciel : le dôme pâle à bord net sous le soleil a disparu. Le seuil du halo était une marche (0,01), il est progressif (1,2, `main.js`).
+- Soir : le dessous reçoit environ moitié moins de lumière, avec une légère teinte chaude (`src/render/dayLight.js`). Matin, journée et nuit gardent la même lumière immergée.
+- Ligne d'eau : son éclat suit le soleil, presque éteinte la nuit.
+- Débrayable : `?lumiere=0` rend les trois comme avant.
+- Mesuré sur image figée : sous l'eau, de jour, le halo adouci change au plus 14 niveaux sur 255 (1,4 en moyenne près de la surface) ; rien la nuit, feux compris.
+- Limites : en plein hiver (`NEMO.seek`), le soleil du matin est plus bas et le dessous s'assombrit un peu ; coût non mesuré (aucune passe ajoutée).

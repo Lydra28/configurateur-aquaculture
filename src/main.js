@@ -34,6 +34,7 @@ import { ScenarioDirector, resolveScenario, PRESETS } from './state/scenario.js'
 import { composeImpact } from './state/impact.js'
 import { DayDirector } from './state/dayCycle.js'
 import { SurfaceDive, DIVE_LIFT } from './camera/SurfaceDive.js'
+import { compositeLight, formerCompositeLight } from './render/dayLight.js'
 import { FramePacer } from './render/FramePacer.js'
 import { createDebugPanel } from './ui/DebugPanel.js'
 import { mountConfigurator } from './ui/configurator.js'
@@ -179,6 +180,11 @@ composer.addPass(new RenderPass(split.scene, split.camera))
 const bloom = new UnrealBloomPass(
   new THREE.Vector2(innerWidth, innerHeight), 0.32, 0.62, 1.05,
 )
+// `?lumiere=0` : la lumière d'avant (halo, dessous du soir, ligne d'eau), pour comparer deux onglets.
+const DAY_LIGHT = new URLSearchParams(location.search).get('lumiere') !== '0'
+// Le seuil du halo est une marche nette (0,01) : le ciel clair le franchissait
+// d'un coup et dessinait un dôme pâle à bord franc sous le soleil.
+if (DAY_LIGHT) bloom.highPassUniforms.smoothWidth.value = 1.2
 composer.addPass(bloom)
 composer.addPass(new OutputPass())
 // Étalonnage : dernier mot sur l'image, après tone mapping — débrayable
@@ -467,10 +473,9 @@ function frame(now) {
 
   updateWaterProfile()
   split.update(elapsed, store.derived.sunElevation)
-  // La nuit, le monde immergé s'éteint avec le soleil : sans ça, l'ambiante
-  // normalisée (qui porte la visibilité de jour) donne un fond éclairé à minuit.
-  const sunUp = clamp((store.derived.sunElevation + 2) / 10, 0, 1)
-  split.uniforms.uBelowGain.value = lerp(0.45, 2.0, sunUp)
+  const light = (DAY_LIGHT ? compositeLight : formerCompositeLight)(store.derived.sunElevation)
+  split.uniforms.uBelowGain.value.fromArray(light.below)
+  split.uniforms.uLineLight.value.fromArray(light.line)
   updateInterface(dt)
   composer.render()
 

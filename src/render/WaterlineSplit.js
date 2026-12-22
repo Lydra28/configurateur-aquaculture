@@ -37,11 +37,12 @@ uniform sampler2D tAbove;
 uniform sampler2D tBelow;
 uniform float uLine;      // hauteur écran MOYENNE de la ligne d'eau (0 = bas)
 uniform float uTime;
-uniform float uBelowGain; // compense l'exposition unique du composite : l'œil
+uniform vec3  uBelowGain; // compense l'exposition unique du composite : l'œil
                           // (et l'ancien tone mapping) donnait ~2× plus de
                           // sensibilité au monde immergé qu'au ciel du soir
 uniform float uProfile[PROFILE_N]; // profil de la houle en fraction d'écran,
                                    // échantillonné sur la vraie surface (CPU)
+uniform vec3  uLineLight; // éclat de la ligne d'eau, suit le soleil (render/dayLight.js)
 uniform vec3  uFoamColor; // crête d'écume — blanche saine, beige quand l'eau se charge
 uniform float uAboveMargin; // marge rendue SOUS la ligne moyenne par la caméra émergée
 uniform float uAboveRigid;  // 1 = monde émergé découpé par la houle ; 0 = étiré (ancien)
@@ -118,11 +119,11 @@ void main() {
   // Crête d'écume : une fine frange posée SUR la ligne, comme sur une vague
   // vue de profil. Elle suit l'état du milieu via uFoamColor.
   float foam = (1.0 - smoothstep(0.0005, 0.0065, d)) * step(0.0, d);
-  color = mix(color, uFoamColor * 1.15, foam * 0.85);
+  color = mix(color, uFoamColor * uLineLight * 1.15, foam * 0.85);
 
   // Ménisque : une bande fine et claire côté immergé.
   float glow = smoothstep(0.0032, 0.0, abs(d + 0.0022));
-  color += vec3(0.30, 0.52, 0.58) * glow * 0.6;
+  color += vec3(0.30, 0.52, 0.58) * uLineLight * glow * 0.6;
 
   fragColor = vec4(color, 1.0);
 }
@@ -163,7 +164,8 @@ export class WaterlineSplit {
       tBelow: { value: this.rtBelow.texture },
       uLine: { value: this.baseLine },
       uTime: { value: 0 },
-      uBelowGain: { value: 2.0 },
+      uBelowGain: { value: new THREE.Vector3(2, 2, 2) },
+      uLineLight: { value: new THREE.Vector3(1, 1, 1) },
       uProfile: { value: this.profile },
       uFoamColor: { value: new THREE.Color(0.94, 0.97, 1.0) },
       uAboveMargin: { value: PROFILE_LIMIT },
