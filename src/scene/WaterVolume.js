@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { NOISE_GLSL } from '../shaders/noise.glsl.js'
 import { Underwater } from './Underwater.js'
 import { clamp } from '../core/math.js'
+import { murkLift } from '../render/murk.js'
 
 /**
  * Le volume d'eau vu de dessous — d'après les références fournies par Romain
@@ -121,6 +122,7 @@ export class WaterVolume {
       this.uniforms.uCameraWorld.value.copy(camera.matrixWorld)
     }
 
+    this.murk = 0 // eau chargée, 0..1 (Underwater.murk)
     this._clarity = 1
     this._sunElevation = 10
   }
@@ -146,12 +148,12 @@ export class WaterVolume {
       c.g * Math.exp(-Underwater.ABSORPTION[1] * GLOW_DEPTH),
       c.b * Math.exp(-Underwater.ABSORPTION[2] * GLOW_DEPTH),
     )
-    // Une eau chargée arrête la lumière : tout s'y éteint et le fond redevient
-    // l'aplat du brouillard (une eau trouble est opaque, pas claire en haut).
+    // Une eau chargée arrête la lumière : lueur et rayons s'y éteignent. Il reste
+    // la clarté accrochée à la surface (murkLift), qui dit que le noir vient d'en bas.
     // La nuit, il ne reste qu'un reste de dégradé, ni lueur ni rayons.
     const clear = Math.pow(this._clarity, 1.5)
     const day = clamp(this._sunElevation / 8, 0, 1)
-    u.uLift.value = this.lift * clear * (0.2 + 0.8 * day)
+    u.uLift.value = murkLift(this.murk, this.lift * clear) * (0.2 + 0.8 * day)
     u.uGlow.value = this.glow * clear * day
     u.uRays.value = this.rays * clear * day
     u.uTime.value = elapsed

@@ -1583,3 +1583,12 @@ Cadrage : `cadrage/2026-12-02-cadrage-interface.md` (projet EGX), direction « L
 - Débrayable : `?lumiere=0` rend les trois comme avant.
 - Mesuré sur image figée : sous l'eau, de jour, le halo adouci change au plus 14 niveaux sur 255 (1,4 en moyenne près de la surface) ; rien la nuit, feux compris.
 - Limites : en plein hiver (`NEMO.seek`), le soleil du matin est plus bas et le dessous s'assombrit un peu ; coût non mesuré (aucune passe ajoutée).
+
+## 22/12/2026 — l'eau dégradée devient sombre (Claude, demande de Romain « go dégradé »)
+
+- Avant, plus une ferme polluait, plus l'eau tirait vers un vert menthe clair, sans profondeur, fond invisible. Elle vire maintenant au vert-gris sombre des photos « saumon-cage-interieur » et « filet 1 » : clarté accrochée à la surface, cages en silhouette, fond envasé visible (`src/render/murk.js`).
+- L'eau d'arrivée et la meilleure ferme ne changent pas. L'effet suit la turbidité, barème et scores intacts.
+- Le soir, l'assombrissement est réduit ; la nuit il est nul, le fond y est déjà sombre.
+- Progression testée sur les 243 fermes possibles : aggraver un choix ne réduit jamais le brouillard et n'éclaircit pas une eau chargée. En eau presque claire, il reste un écart de 4 % au plus, plus faible qu'avant.
+- Débrayable : `?degrade=0` rend l'eau d'avant.
+- Limites : la surface de la mer reste bleue au pire ; hors semaine d'arrivée (`NEMO.seek`), une eau chargée par la saison s'assombrit aussi ; mouvement de transition non jugé à l'œil.

@@ -7,6 +7,7 @@ import { CausticLight } from './CausticLight.js'
 import { FishSheen } from './FishSheen.js'
 import { FloorShadows } from './FloorShadows.js'
 import { clamp, lerp } from '../core/math.js'
+import { murkFog, murkOf, tintMurk } from '../render/murk.js'
 
 const FLOOR_SIZE = 900
 const FLOOR_SEGMENTS = 180
@@ -20,6 +21,8 @@ export const FLOOR_Y = -50
 // Algues en suspension : sous ce niveau (fond saisonnier), l'eau ne verdit pas.
 const ALGAE_FLOOR = 0.05
 const ALGAE_WATER = new THREE.Color(0.045, 0.17, 0.065)
+// Même teinte, assombrie : des algues en plus ne doivent pas éclaircir l'eau.
+const DARK_ALGAE_WATER = new THREE.Color(0.040, 0.132, 0.062)
 // Eau claire : teinte d'origine (un turquoise pâle) et teinte du large, plus
 // profonde et plus bleue — celle des références (30/11/2026). Le clair revient
 // par le haut, avec le dégradé de WaterVolume.
@@ -226,6 +229,9 @@ export class Underwater {
     // qui est ce qui rend quoi que ce soit visible à 50 m.
     this.ambientColor = new THREE.Color(1, 1, 1)
     this._turbidity = 0.1
+    /** Eau chargée sombre (render/murk.js) ; false = le vert pâle d'avant. */
+    this.darkMurk = true
+    this.murk = 0
     this._causticBase = 1
     // 0 = le turquoise pâle d'origine, 1 = la teinte du large (panneau debug « Eau »).
     this.deepWater = 0.9
@@ -433,8 +439,11 @@ export class Underwater {
     // Prolifération d'algues : l'eau verdit et se referme un peu. Sous le fond
     // saisonnier (ALGAE_FLOOR), rien ne change.
     const algae = clamp((bloom - ALGAE_FLOOR) / (1 - ALGAE_FLOOR), 0, 1)
-    this.waterColor.lerp(ALGAE_WATER, Math.min(1, algae * 1.6))
-    this.floorUniforms.uFogDensity.value = lerp(0.009, 0.033, turbidity) + algae * 0.008
+    this.waterColor.lerp(this.darkMurk ? DARK_ALGAE_WATER : ALGAE_WATER, Math.min(1, algae * 1.6))
+    this.murk = this.darkMurk ? murkOf(turbidity) : 0
+    tintMurk(this.waterColor, this.murk, algae)
+    const density = lerp(0.009, 0.033, turbidity) + algae * 0.008
+    this.floorUniforms.uFogDensity.value = this.darkMurk ? murkFog(density) : density
     this.floorUniforms.uBiodiversity.value = biodiversity
     this.floorUniforms.uSediment.value = sediment
     // Moins de lumière traverse une eau chargée : les caustiques s'éteignent.

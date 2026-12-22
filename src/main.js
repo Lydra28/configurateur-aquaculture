@@ -34,6 +34,7 @@ import { ScenarioDirector, resolveScenario, PRESETS } from './state/scenario.js'
 import { composeImpact } from './state/impact.js'
 import { DayDirector } from './state/dayCycle.js'
 import { SurfaceDive, DIVE_LIFT } from './camera/SurfaceDive.js'
+import { murkLight } from './render/murk.js'
 import { compositeLight, formerCompositeLight } from './render/dayLight.js'
 import { FramePacer } from './render/FramePacer.js'
 import { createDebugPanel } from './ui/DebugPanel.js'
@@ -77,6 +78,8 @@ scene.add(ocean.mesh)
 // place aux assets reconstruits d'après références — le minéral est en place,
 // la flore atlantique (laminaire, fucus, zostère) arrive par le même chemin.
 const underwater = new Underwater({ moundCount: 0, kelpCount: 0 })
+// `?degrade=0` : l'eau chargée d'avant (vert pâle), pour comparer deux onglets.
+underwater.darkMurk = new URLSearchParams(location.search).get('degrade') !== '0'
 scene.add(underwater.group)
 // L'eau elle-même : dégradé vers la surface, lueur et rayons du soleil.
 const waterVolume = new WaterVolume(underwater.waterColor)
@@ -240,6 +243,7 @@ function applyImpact(state) {
   ocean.applyEcosystem(state)
   underwater.applyEcosystem(state)
   waterVolume.applyEcosystem(state)
+  waterVolume.murk = underwater.murk
   rocks.applyEcosystem(state)
   flora.applyEcosystem(state)
   seagrass.applyEcosystem(state)
@@ -474,7 +478,7 @@ function frame(now) {
   updateWaterProfile()
   split.update(elapsed, store.derived.sunElevation)
   const light = (DAY_LIGHT ? compositeLight : formerCompositeLight)(store.derived.sunElevation)
-  split.uniforms.uBelowGain.value.fromArray(light.below)
+  split.uniforms.uBelowGain.value.fromArray(light.below).multiplyScalar(murkLight(underwater.murk, store.derived.sunElevation))
   split.uniforms.uLineLight.value.fromArray(light.line)
   updateInterface(dt)
   composer.render()
