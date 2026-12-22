@@ -129,7 +129,8 @@ underwater.group.add(demersals.group)
 
 // Cages aquacoles : semi-immergées, une moitié par passe de rendu (la
 // visibilité est basculée dans renderAbove/renderBelow, comme underwater).
-const farm = new FarmCages()
+// `?cages=0` : le filet d'avant (voile uni, penché), pour comparer deux onglets.
+const farm = new FarmCages({ netted: new URLSearchParams(location.search).get('cages') !== '0' })
 scene.add(farm.above, farm.below)
 const surfaceTrial = PBR_TRIAL ? new SurfaceTrial(renderer, farm) : null
 ocean.bindReflections(farm.reflection)

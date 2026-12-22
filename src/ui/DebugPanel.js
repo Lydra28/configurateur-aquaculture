@@ -177,6 +177,10 @@ export function createDebugPanel(store, { onReset, grading, resolution, caustics
   if (farm && ocean) {
     const s = gui.addFolder('Surface').close()
     s.add({ detail: true }, 'detail').name('Cages détaillées').onChange((on) => farm.setDetail(on))
+    if (farm.netUniforms) {
+      s.add(farm.netUniforms.uTwine, 'value', 0.02, 0.4, 0.01).name('Filet : épaisseur du fil')
+      s.add(farm.netUniforms.uTwineAlpha, 'value', 0, 1, 0.02).name('Filet : force (avant : ?cages=0)')
+    }
     s.add(ocean.uniforms.uRipple, 'value', 0, 2, 0.05).name('Rides fines')
     s.add(ocean.uniforms.uReflect, 'value', 0, 1.5, 0.05).name('Feux et ombre des cages')
   }

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { clamp, lerp } from '../core/math.js'
+import { leanVector } from './CageNet.js'
 import { buildFishGeometry } from './fishBody.js'
 
 /**
@@ -122,6 +123,8 @@ export class CagedFish {
     this._rnd = rnd
     this._dummy = new THREE.Object3D()
     this._dummy.rotation.order = 'YZX'
+    this._offset = { x: 0, z: 0 }
+    this._heading = { x: 0, z: 0 }
 
     for (const key of Object.keys(SPECIES)) {
       const species = SPECIES[key]
@@ -204,9 +207,9 @@ export class CagedFish {
         const f = pop.fish[i]
         const frame = active ? presentFrames[i % presentFrames.length] : frames[pop.species.cage]
         const a = f.phase + elapsed * f.speed * this._pace
-        const orbitR = f.orbitFrac * frame.radius * 0.92
-        const x = frame.x + Math.cos(a) * orbitR
-        const z = frame.z + Math.sin(a) * orbitR
+        const orbitR = f.orbitFrac * frame.netRadius * 0.92
+        // orbite redressée comme le filet, sinon les poissons en sortiraient
+        const offset = leanVector(frame, Math.cos(a) * orbitR, Math.sin(a) * orbitR, this._offset)
         // profondeur dans le volume VISIBLE de la jupe : de la ligne d'eau
         // (lineY) au bas — le haut réel de la jupe est hors cadre (marge)
         const visibleH = frame.lineY - (frame.topY - frame.skirtH)
@@ -214,8 +217,9 @@ export class CagedFish {
           + Math.sin(elapsed * 0.5 + f.bob) * 0.35
         // cap tangent au carrousel (sens unique) : direction (-sin a, cos a),
         // convention yaw = atan2(-dirZ, dirX) comme DemersalFish
-        const yaw = Math.atan2(-Math.cos(a), -Math.sin(a))
-        this._dummy.position.set(x, y, z)
+        const heading = leanVector(frame, -Math.sin(a), Math.cos(a), this._heading)
+        const yaw = Math.atan2(-heading.z, heading.x)
+        this._dummy.position.set(frame.x + offset.x, y, frame.z + offset.z)
         this._dummy.rotation.set(0, yaw, 0)
         this._dummy.scale.setScalar(f.scale)
         this._dummy.updateMatrix()

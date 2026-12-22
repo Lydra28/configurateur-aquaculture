@@ -1566,3 +1566,11 @@ Cadrage : `cadrage/2026-12-02-cadrage-interface.md` (projet EGX), direction « L
 - `LENGTH` du requin : 7,5 → 15 (`src/scene/Shark.js`). Il paraissait petit à côté du kelp étoffé. Essai à 11 : Romain ne voyait aucune différence, doublé donc.
 - Retour arrière : remettre 7,5. Trajet, profondeur et vitesse inchangés.
 - Non vérifié : requin vu seulement sur captures figées (deux points de sa boucle), pas en mouvement ni en plongée.
+
+## 22/12/2026 — filets des cages maillés et redressés (Claude, demande de Romain « go cages »)
+
+- Nouveau `src/scene/CageNet.js` (jupe extraite de `FarmCages.js`). La maille est dessinée dans le shader du voile, sans texture ; la paroi du fond s'efface derrière celle de devant ; quatre cerclages au lieu de deux.
+- Filets droits : la caméra immergée couvre ~127° en largeur et couchait les cercles des cages excentrées. Chaque filet est cisaillé selon son angle, puis mis à la largeur de sa collerette. Poissons et granulés suivent la même déformation ; ombres et dépôt au sol gardent le rayon réel.
+- Débrayable : `?cages=0` rend le filet d'avant. Réglages dans `?debug` › Surface.
+- Mesures (RTX 4060, 2560×1440, 4×) : 5,19 ms par image avant, 5,06 après, écart dans le bruit. Scintillement au balayage de caméra : 0,321 avant, 0,325 après.
+- Limites : non mesuré sur carte intégrée, Firefox ni Safari ; mailles d'environ 1 m, agrandies pour rester lisibles de loin.

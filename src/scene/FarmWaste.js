@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { clamp } from '../core/math.js'
+import { leanVector } from './CageNet.js'
 import { FLOOR_Y, floorHeight } from './Underwater.js'
 
 /**
@@ -46,6 +47,7 @@ export class FarmWaste {
   /** Construction différée : attend les repères de jupes (cap verrouillé). */
   _build(frames) {
     const rnd = this._rnd
+    const offset = { x: 0, z: 0 }
     for (const frame of frames) {
       /* ---- pluie de granulés, en vertex shader ---------------------- */
       const positions = new Float32Array(GRAINS_PER_CAGE * 3)
@@ -54,10 +56,11 @@ export class FarmWaste {
       const fallH = frame.lineY - (frame.topY - frame.skirtH) + 4
       for (let i = 0; i < GRAINS_PER_CAGE; i++) {
         const a = rnd() * Math.PI * 2
-        const r = Math.sqrt(rnd()) * frame.radius * 0.8
-        positions[i * 3] = frame.x + Math.cos(a) * r
+        const r = Math.sqrt(rnd()) * frame.netRadius * 0.8
+        leanVector(frame, Math.cos(a) * r, Math.sin(a) * r, offset) // reste dans le filet redressé
+        positions[i * 3] = frame.x + offset.x
         positions[i * 3 + 1] = rnd() // fraction de chute, animée en shader
-        positions[i * 3 + 2] = frame.z + Math.sin(a) * r
+        positions[i * 3 + 2] = frame.z + offset.z
         seeds[i] = rnd()
       }
       geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))

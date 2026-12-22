@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { DEG, clamp, lerp } from '../core/math.js'
 import { trialMaterial } from '../render/PbrTrial.js'
 import { buildCageDetail, cageDetailMaterials, ROPE_COLOR } from './CageDetail.js'
+import { buildSkirt, fitSkirt, netMaterial, poseSkirt, skirtFrame, veilMaterial } from './CageNet.js'
 
 /**
  * Cages aquacoles semi-immergées — d'après les références « filet 1/3/4/5 » :
@@ -54,7 +55,9 @@ const CAGE_SLOTS = [
 ]
 
 export class FarmCages {
-  constructor() {
+  /** @param netted filet maillé et redressé ; false = la jupe d'avant (voir CageNet). */
+  constructor({ netted = true } = {}) {
+    this._netted = netted
     /** Moitiés émergées — rendues UNIQUEMENT dans la passe above. */
     this.above = new THREE.Group()
     /** Moitiés immergées — rendues UNIQUEMENT dans la passe below. */
@@ -67,13 +70,9 @@ export class FarmCages {
     // Essai PBR (?pbr) : tube plastique mouillé (lisse, non métallique), rambarde en acier.
     const structMat = trialMaterial({ color: 0x15181b }, { roughness: 0.22, metalness: 0 })
     const railMat = trialMaterial({ color: 0x2a2f33 }, { roughness: 0.3, metalness: 0.85 })
-    const netVeilMat = new THREE.MeshLambertMaterial({
-      color: 0x0d3038,
-      transparent: true,
-      opacity: 0.22,
-      side: THREE.DoubleSide,
-      depthWrite: false,
-    })
+    const netVeilMat = netted ? netMaterial() : veilMaterial()
+    /** Réglages de la maille (panneau de debug) ; absents sur la jupe d'avant. */
+    this.netUniforms = netVeilMat.userData.uniforms ?? null
     const ropeMat = new THREE.MeshLambertMaterial({ color: 0x8fa8b2 })
     const detailMats = cageDetailMaterials()
     this._mats = [structMat, railMat, netVeilMat, ropeMat, ...Object.values(detailMats)]
@@ -123,47 +122,14 @@ export class FarmCages {
       top.add(detail.group)
       this.above.add(top)
 
-      /* ---- moitié immergée : jupe (voile + cordages + cerclages) + cône -- */
+      /* ---- moitié immergée : filet cerclé et lesté, dans CageNet -- */
       // Les hauteurs sont EN UNITÉS DU COLLAGE : le monde immergé est étiré
       // verticalement par le compositeur, la jupe est dimensionnée à l'écran
       // (fraction de bande) dans alignToView, pas en mètres physiques.
-      const skirt = new THREE.Group()
-      const veil = new THREE.Mesh(
-        new THREE.CylinderGeometry(R * 0.92, R * 0.92, 1, 32, 1, true), netVeilMat)
-      veil.position.y = -0.5 // origine du groupe = sommet de jupe
-      skirt.add(veil)
-      const ropeGeometry = new THREE.CylinderGeometry(0.055, 0.055, 1, 4)
-      for (let r = 0; r < 18; r++) {
-        const a = (r / 18) * Math.PI * 2
-        const rope = new THREE.Mesh(ropeGeometry, ropeMat)
-        rope.position.set(Math.cos(a) * R * 0.92, -0.5, Math.sin(a) * R * 0.92)
-        skirt.add(rope)
-      }
-      // Cerclages, cône et lest sont marqués : leur ÉPAISSEUR ne doit pas
-      // suivre l'étirement vertical du groupe (scale.y = hauteur de jupe) —
-      // alignToView leur redonne une échelle verticale unitaire.
-      const unscaled = []
-      for (const level of [0.34, 0.67]) {
-        const hoop = new THREE.Mesh(
-          new THREE.TorusGeometry(R * 0.92, 0.09, 5, 40), ropeMat)
-        hoop.rotation.x = Math.PI / 2
-        hoop.position.y = -level
-        skirt.add(hoop)
-        unscaled.push(hoop)
-      }
-      const cone = new THREE.Mesh(
-        new THREE.CylinderGeometry(R * 0.92, R * 0.18, 0.16, 32, 1, true), netVeilMat)
-      cone.position.y = -1.08
-      skirt.add(cone)
-      const weight = new THREE.Mesh(
-        new THREE.TorusGeometry(R * 0.2, 0.14, 5, 20), structMat)
-      weight.rotation.x = Math.PI / 2
-      weight.position.y = -1.17
-      skirt.add(weight)
-      unscaled.push(weight)
-      this.below.add(skirt)
+      const skirt = buildSkirt(R, { netMat: netVeilMat, ropeMat, structMat }, netted)
+      this.below.add(skirt.group)
 
-      this._cages.push({ slot, top, skirt, unscaled, detail, phase: this._rnd() * 6.28 })
+      this._cages.push({ slot, top, skirt, frame: null, detail, phase: this._rnd() * 6.28 })
     }
   }
 
@@ -180,35 +146,13 @@ export class FarmCages {
     const kBelow = Math.tan(belowCam.fov * DEG * 0.5) * belowCam.aspect
     const kAbove = Math.tan(aboveCam.fov * DEG * 0.5) * aboveCam.aspect
     const shift = kAbove / kBelow
-    const tanHalfV = Math.tan(belowCam.fov * DEG * 0.5)
 
     this._cages.forEach((cage, i) => {
       const { da, d } = cage.slot
       // moitié immergée : sur le cap vrai
-      const ab = va + da
-      const bx = Math.cos(ab) * d
-      const bz = Math.sin(ab) * d
-      // sommet de jupe : dépassement au-dessus du haut du cadre immergé —
-      // la ligne du composite ondule de ±5 % d'écran, la marge la couvre,
-      // la découpe à la ligne reste donc pleine crête comprise.
-      // Hauteur en unités de collage : ~28 % de bande de jupe + cône court.
-      // La projection verticale dépend de la profondeur PERPENDICULAIRE à
-      // l'axe de visée (d·cos da), pas de la distance radiale — sans ça les
-      // cages excentrées avaient une jupe trop courte et un volume décalé.
-      // La marge se calcule sur le bord LOIN de l'ouverture (+ rayon) : vu
-      // par en dessous, c'est lui qui redescend dans le cadre en perspective.
-      const zPerp = d * Math.cos(da)
-      const topY = belowCam.position.y + tanHalfV * (zPerp + cage.slot.radius) * 1.08
-      const skirtH = 0.28 * 2 * tanHalfV * zPerp
-      cage.skirt.position.set(bx, topY, bz)
-      cage.skirt.scale.y = skirtH
-      // hauteur qui projette SUR la ligne au centre de la cage : le volume
-      // utile (visible) de la jupe va de là au bas — les poissons s'y calent
-      cage.skirt.userData.lineY = belowCam.position.y + tanHalfV * zPerp
-      // cylindre du voile et cordages s'étirent avec le groupe ; cerclages
-      // et lest (des tores tournés de 90° : leur axe vertical est le z LOCAL)
-      // retrouvent une épaisseur en mètres
-      for (const o of cage.unscaled) o.scale.z = 1 / skirtH
+      cage.frame = skirtFrame(cage.slot, va, belowCam, shift, this._netted)
+      fitSkirt(cage.skirt, cage.frame)
+      poseSkirt(cage.skirt.group, cage.frame)
 
       // moitié émergée : cap corrigé (même x écran que la jupe) + largeur
       // corrigée du ratio de perspective
@@ -263,25 +207,18 @@ export class FarmCages {
     this._presence = flags
     this._cages.forEach((cage, i) => {
       cage.top.visible = !!flags[i]
-      cage.skirt.visible = !!flags[i]
+      cage.skirt.group.visible = !!flags[i]
     })
   }
 
   /**
-   * Repères des jupes pour les modules de peuplement (CagedFish) : centre,
-   * sommet, hauteur étirée et rayon — null tant que le cap n'est pas résolu.
+   * Repères des jupes pour les modules de peuplement (CagedFish, FarmWaste) :
+   * voir `skirtFrame` — null tant que le cap n'est pas résolu.
    */
   getSkirtFrames() {
     if (!this._aligned) return null
-    return this._cages.map((cage) => ({
-      x: cage.skirt.position.x,
-      z: cage.skirt.position.z,
-      topY: cage.skirt.position.y,
-      lineY: cage.skirt.userData.lineY,
-      skirtH: cage.skirt.scale.y,
-      radius: cage.slot.radius,
-      present: cage.skirt.visible,
-    }))
+    for (const cage of this._cages) cage.frame.present = cage.skirt.group.visible
+    return this._cages.map((cage) => cage.frame)
   }
 
   /** Même contrat que la famille — inactif pour l'instant (pas de récit). */
