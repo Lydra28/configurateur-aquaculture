@@ -71,7 +71,8 @@ const scene = new THREE.Scene()
 const sky = new Sky(renderer, { envSize: 128 })
 scene.add(sky.mesh)
 
-const ocean = new Ocean({ sky })
+// `?mer=0` : le reflet d'eau lisse d'avant (mer en aplats), pour comparer deux onglets.
+const ocean = new Ocean({ sky, facets: new URLSearchParams(location.search).get('mer') !== '0' })
 scene.add(ocean.mesh)
 
 // Les monticules ET les algues génériques (les « triangles noirs ») laissent

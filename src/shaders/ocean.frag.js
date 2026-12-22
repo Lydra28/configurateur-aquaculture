@@ -1,9 +1,11 @@
 import { NOISE_GLSL } from './noise.glsl.js'
+import { SEA_FACETS_GLSL } from './seaFacets.glsl.js'
 
 export const oceanFragmentShader = () => /* glsl */ `
 precision highp float;
 
 ${NOISE_GLSL}
+${SEA_FACETS_GLSL}
 
 uniform samplerCube uEnvMap;
 uniform float uEnvMaxLod;
@@ -27,6 +29,7 @@ uniform float uFogDensity;
 // --- détail de surface ajouté le 30/11/2026 (0 = coupé, image d'avant) ---
 uniform float uRipple;        // rides fines, sous le clapot
 uniform float uReflect;       // traînées des feux et ombre au pied des collerettes
+uniform float uFacets;        // 1 = facettes vues par l'œil, 0 = reflet d'eau lisse d'avant
 uniform vec4  uCage[3];       // x, z, rayon, présence
 uniform vec3  uLampPos[3];
 uniform vec3  uLampColor[3];
@@ -115,6 +118,11 @@ void main() {
     N = normalize(N + V * (0.02 - NoV) * 1.2);
     NoV = max(dot(N, V), 0.02);
   }
+  // Les éclats (soleil, feux) gardent la normale d'origine : redressée vers
+  // l'œil, elle décalerait et affaiblirait le chemin de lumière d'un soleil bas.
+  vec3 Nglint = N;
+  float NoVglint = NoV;
+  if (!underwater && uFacets > 0.5) N = seenFacet(gradient, V, NoV);
 
   // --- Rugosité ------------------------------------------------------
   // La rugosité encode ce que le maillage ne résout PAS. Plus c'est loin,
@@ -137,6 +145,7 @@ void main() {
     // visible en mer calme. sqrt(y² + ε) est une valeur absolue LISSE : même
     // résultat, dérivée continue, pas d'arête.
     R.y = sqrt(R.y * R.y + 0.006) * 0.94 + 0.015;
+    if (uFacets > 0.5) R.y += SKY_LIFT;
     vec3 reflection = textureLod(uEnvMap, normalize(R), roughness * uEnvMaxLod * 0.85).rgb;
 
     // --- La ferme sur l'eau ------------------------------------------
@@ -147,7 +156,7 @@ void main() {
     vec3 lampGlint = vec3(0.0);
     float contact = 0.0;
     if (uReflect > 0.0) {
-      vec3 Rr = reflect(-V, N);
+      vec3 Rr = reflect(-V, Nglint);
       for (int i = 0; i < 3; i++) {
         float r = uCage[i].z;
         float toRing = abs(length(vWorldPos.xz - uCage[i].xy) - r * 0.93) - r * 0.07;
@@ -163,8 +172,8 @@ void main() {
 
     // Spéculaire solaire analytique (le disque est retiré de la cubemap).
     vec3 H = normalize(V + L);
-    float NoL = max(dot(N, L), 0.0);
-    float NoH = max(dot(N, H), 0.0);
+    float NoL = max(dot(Nglint, L), 0.0);
+    float NoH = max(dot(Nglint, H), 0.0);
     // Le soleil n'est pas un point : il couvre ~0.53°. Élargir alpha de son
     // rayon angulaire (normalisation sphérique de Frostbite) donne un disque
     // réfléchi de la bonne taille au lieu d'un pic infini qu'il faudrait écrêter,
@@ -174,7 +183,7 @@ void main() {
     float sphereNorm = (alpha / alphaPrime) * (alpha / alphaPrime);
 
     float D = ggxDistribution(NoH, alphaPrime) * sphereNorm;
-    float Vis = smithVisibility(NoV, NoL, alpha);
+    float Vis = smithVisibility(NoVglint, NoL, alpha);
     float Fs = fresnelSchlick(max(dot(H, V), 0.0));
     vec3 sunSpecular = uSunColor * uSunIntensity * D * Vis * Fs * NoL;
     sunSpecular = min(sunSpecular, vec3(400.0)); // garde-fou contre les firefly
@@ -183,6 +192,9 @@ void main() {
     // Beer-Lambert simplifié : sans géométrie de fond en vue hero, la teinte
     // profonde est le plateau vers lequel l'absorption converge.
     vec3 body = uDeepColor;
+    // Le miroir noir du ciel ne cache plus tout : sans soleil, l'eau s'éteint
+    // aussi, sinon la mer se découpe en clair sur l'horizon de nuit.
+    if (uFacets > 0.5) body *= mix(NIGHT_BODY, 1.0, smoothstep(-0.2, 0.05, L.y));
 
     // Translucidité de crête : la lumière traverse le sommet de la vague et
     // ressort côté observateur. C'est ce qui rend la mer vivante à contre-jour.
@@ -198,13 +210,16 @@ void main() {
     body += subsurface;
 
     float F = fresnelSchlick(NoV) * (1.0 - roughness * 0.35);
+    if (uFacets > 0.5) F = roughSeaFresnel(NoV, hiddenSlope(lostDetail, vDetail));
     color = (mix(body, reflection, F) + sunSpecular) * (1.0 - contact) + lampGlint * (0.3 + F);
 
     // --- Écume ---------------------------------------------------------
     // Là où le jacobien passe sous 1, la surface se replie : c'est le déferlement.
     float fold = smoothstep(0.92, 0.42, vFold);
     float crest = smoothstep(0.78, 0.99, vHeight01) * uWaveEnergy * 0.55;
-    float breakup = 0.55 + 0.45 * fbm(vWorldPos.xz * 0.55 + uTime * 0.05, 3);
+    float breakup = uFacets > 0.5
+      ? foamLace(vWorldPos.xz, uTime, footprint)
+      : 0.55 + 0.45 * fbm(vWorldPos.xz * 0.55 + uTime * 0.05, 3);
     float foam = clamp((fold + crest) * breakup, 0.0, 1.0) * vDetail;
 
     // --- Film de surface : bloom algal et résidus ----------------------

@@ -1592,3 +1592,11 @@ Cadrage : `cadrage/2026-12-02-cadrage-interface.md` (projet EGX), direction « L
 - Progression testée sur les 243 fermes possibles : aggraver un choix ne réduit jamais le brouillard et n'éclaircit pas une eau chargée. En eau presque claire, il reste un écart de 4 % au plus, plus faible qu'avant.
 - Débrayable : `?degrade=0` rend l'eau d'avant.
 - Limites : la surface de la mer reste bleue au pire ; hors semaine d'arrivée (`NEMO.seek`), une eau chargée par la saison s'assombrit aussi ; mouvement de transition non jugé à l'œil.
+
+## 22/12/2026 — mer : fin des aplats (Claude, demande de Romain « go mer »)
+
+- Avant, la mer se lisait en deux tons, plaques pâles et bleu nuit : les rides tournées vers l'arrière étaient toutes ramenées au même angle, donc au même reflet. Elles sont maintenant redressées progressivement, et le reflet tient compte des rides trop fines pour l'écran (`src/shaders/seaFacets.glsl.js`, Fresnel moyen de Bruneton 2010).
+- La mer reflète un ciel plus haut, donc plus bleu ; l'écume des crêtes se déchire au lieu de faire un voile ; la nuit, l'eau s'éteint en partie pour ne pas trancher sur l'horizon. Le soleil et les feux gardent la normale d'origine.
+- Mesures sur image figée (RTX 4060, 2560×1440, 4×) : coût dans le bruit (environ 5,5 ms par image avant comme après) ; scintillement divisé par plus de deux (3,49 → 1,29).
+- Débrayable : `?mer=0`, ou `?debug` › Surface › « Reflet par facettes ». Comparé à l'ancien shader : 201 valeurs sur environ 137 000 diffèrent, de 9 niveaux au plus.
+- Limites : la mer est plus sombre qu'avant ; la nuit, le relief des vagues est plus discret ; cartes intégrées, Firefox et Safari non testés.

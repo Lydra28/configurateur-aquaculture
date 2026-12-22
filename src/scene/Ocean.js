@@ -51,7 +51,7 @@ function buildRadialGrid(rings, sectors, innerRadius, outerRadius) {
 }
 
 export class Ocean {
-  constructor({ sky, rings = 200, sectors = 256, radius = 9000 } = {}) {
+  constructor({ sky, rings = 200, sectors = 256, radius = 9000, facets = true } = {}) {
     this.sky = sky
     this.waves = buildWaveSet()
     const packed = packWaves(this.waves, THREE.Vector4)
@@ -83,6 +83,7 @@ export class Ocean {
       // 2 à la demande de Romain (eau plus fine, plus proche de sa vidéo de référence)
       uRipple: { value: 2 },
       uReflect: { value: 1 },
+      uFacets: { value: facets ? 1 : 0 },
       uCage: { value: [0, 1, 2].map(() => new THREE.Vector4()) },
       uLampPos: { value: [0, 1, 2].map(() => new THREE.Vector3()) },
       uLampColor: { value: [0, 1, 2].map(() => new THREE.Color(0, 0, 0)) },
