@@ -90,20 +90,25 @@ underwater.group.add(waterVolume.mesh) // hérite du masquage par passe
 const pbrEnvironment = PBR_TRIAL ? new UnderwaterEnvironment(renderer) : null
 
 // Les objets du fond reçoivent le même réseau de caustiques que le sol.
-const rocks = new Rocks({ caustics: underwater.caustics })
+// `?roches=0` : les dalles et la roche d'avant, pour comparer deux onglets.
+const DETAILED_ROCKS = new URLSearchParams(location.search).get('roches') !== '0' && !PBR_TRIAL
+const rocks = new Rocks({ caustics: underwater.caustics, detailed: DETAILED_ROCKS })
 underwater.group.add(rocks.group) // hérite du masquage par passe
 
 // Le courant de fond : un seul sens pour tout ce qui est planté, fixé une fois le cap verrouillé.
 // (valeur provisoire jusqu'à la première image : le cap n'est connu qu'au démarrage de la boucle)
 const current = { value: new THREE.Vector2(1, 0) }
-const flora = new Flora({ caustics: underwater.caustics, current })
+// `?flore=0` : les laminaires d'avant (lanières en étoile), pour comparer deux onglets.
+const DETAILED_FLORA = new URLSearchParams(location.search).get('flore') !== '0'
+const flora = new Flora({ caustics: underwater.caustics, current, detailed: DETAILED_FLORA, rocks: rocks.footprints })
 underwater.group.add(flora.group)
 // Herbier dense, planté par rapport au regard : il remplace les touffes de zostère de Flora.
 const seagrass = new Seagrass({ caustics: underwater.caustics, rocks: rocks.footprints, current })
 underwater.group.add(seagrass.group)
 flora.setZosteraVisible(false)
 // Massifs rocheux composés, couverts de vie, plantés par rapport au regard.
-const reef = new RockReef({ caustics: underwater.caustics, current })
+const reef = new RockReef({ caustics: underwater.caustics, current, flora: DETAILED_FLORA, rough: DETAILED_ROCKS })
+rocks.blockUniforms.uReefShade = reef.rockUniforms.uReefShade // un seul réglage de contraste pour toute la roche
 underwater.group.add(reef.group)
 
 // Forêt de kelp géant : colonnes du fond à la surface, plantées par rapport au regard.
@@ -507,6 +512,8 @@ requestAnimationFrame(() => {
   // maintenant que le cap est verrouillé.
   setCurrentFromView(current.value, shot.heading)
   kelp.alignToView(shot.heading)
+  flora.alignToView(shot.heading)
+  rocks.alignToView(shot.heading)
   reef.alignToView(shot.heading)
   fixedLife.alignToView(shot.heading, shot.below, reef.footprints) // la faune du sable évite les blocs
   seagrass.alignToView(shot.heading, reef.footprints) // l'herbier contourne le récif

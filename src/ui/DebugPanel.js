@@ -103,10 +103,10 @@ export function createDebugPanel(store, { onReset, grading, resolution, caustics
     w.add(waterVolume, 'rays', 0, 1, 0.01).name('Rayons')
   }
 
-  // Roches : détail de matière greffé (grain, strates, assise, relief) —
+  // Galets (et dalles de `?roches=0`) : détail de matière greffé (grain, strates, assise, relief) —
   // 0 = coupé, image identique au décor validé.
   if (rockDetail) {
-    const k = gui.addFolder('Roches').close()
+    const k = gui.addFolder('Galets').close()
     k.add(rockDetail.uniforms.uRockDetail, 'value', 0, 1.5, 0.05).name('Détail')
     k.add(rockDetail.uniforms.uRockRelief, 'value', 0, 1, 0.05).name('Relief')
   }

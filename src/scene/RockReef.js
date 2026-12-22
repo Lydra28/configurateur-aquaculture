@@ -1,10 +1,11 @@
 import * as THREE from 'three'
 import { clamp, lerp, seededRandom, viewAngleOf } from '../core/math.js'
 import { FLOOR_Y, floorHeight } from './Underwater.js'
-import { createBoulder, createReefMaterial } from './reefRock.js'
+import { aimReefPattern, createBoulder, createReefMaterial, reefUniforms } from './reefRock.js'
 import { buildLaminariaGeometry, buildFucusGeometry, buildAnemoneGeometry } from './algae.js'
+import { buildDigitataGeometry } from './laminaria.js'
 import { buildUrchinGeometry } from './FixedLife.js'
-import { createSwayMaterial } from './swayMaterial.js'
+import { createSwayMaterial, currentYaw } from './swayMaterial.js'
 import { populateReef } from './reefLife.js'
 import { leafLight } from './leafLight.js'
 
@@ -57,7 +58,8 @@ const VARIANTS = [11, 23, 47, 89]
 const HOST_SIZE = 2.2
 
 export class RockReef {
-  constructor({ caustics = null, current = { value: new THREE.Vector2(1, 0) } } = {}) {
+  constructor({ caustics = null, current = { value: new THREE.Vector2(1, 0) }, flora = true, rough = true } = {}) {
+    this._flora = flora // false : laminaires d'avant (`?flore=0`)
     this.group = new THREE.Group()
     this.footprints = []
     this.casters = [] // ombres sur le sable (FloorShadows)
@@ -66,7 +68,9 @@ export class RockReef {
     this._caustics = caustics
     this._state = { biodiversity: 1, clarity: 1, sediment: 0, health: 1 }
     this._life = null
-    this.rockUniforms = { uReefLife: { value: 1 }, uReefSilt: { value: 0 }, uReefShade: { value: 1 }, uReefBump: { value: 1.5 } }
+    this.rockUniforms = reefUniforms()
+    this.rockUniforms.uReefRough.value = rough ? 1 : 0
+    this._rough = rough
     this.plantUniforms = {
       uTime: { value: 0 }, uCurrent: current, uGrassSway: { value: 1 }, uGrassLean: { value: 0.12 },
       uGrassLight: { value: new THREE.Color() },
@@ -115,6 +119,7 @@ export class RockReef {
   alignToView(viewHeading) {
     const viewAngle = viewAngleOf(viewHeading)
     const rnd = seededRandom(20261201)
+    aimReefPattern(this.rockUniforms, viewHeading)
     this.group.clear() // un second appel replante, il n'empile pas
     const far = FAR.map((spot) => ({
       ...spot, shade: 0.9,
@@ -122,7 +127,7 @@ export class RockReef {
         u: (rnd() - 0.5) * 44, v: (rnd() - 0.5) * 14, s: [6 + rnd() * 6, 5 + rnd() * 8, 6 + rnd() * 5],
       })),
     }))
-    const boulders = VARIANTS.map(createBoulder)
+    const boulders = VARIANTS.map((seed) => createBoulder(seed, this._rough))
     const blocks = [MASSIF, RIGHT, ...far].flatMap((spec) => this._layout(spec, viewAngle, rnd))
     blocks.forEach((block, i) => { block.radiusAt = boulders[i % boulders.length].radiusAt })
     this.footprints = blocks.filter((b) => b.footprint.radius > 2).map((b) => b.footprint)
@@ -141,7 +146,8 @@ export class RockReef {
       this.group.add(mesh)
     })
 
-    const spots = populateReef(blocks, rnd, (x, z) => FLOOR_Y + floorHeight(x, z))
+    const spots = populateReef(blocks, rnd, (x, z) => FLOOR_Y + floorHeight(x, z),
+      this._flora ? currentYaw(viewHeading) : null)
     const plants = createSwayMaterial(this.plantUniforms, this._caustics)
     // même pointe d'émissif que les oursins du sable (FixedLife) : sans elle le violet s'éteint
     const urchinMaterial = new THREE.MeshLambertMaterial({
@@ -158,7 +164,7 @@ export class RockReef {
       return { mesh, total: matrices.length }
     }
     this._life = {
-      laminaria: grow(buildLaminariaGeometry(31), plants, spots.laminaria),
+      laminaria: grow((this._flora ? buildDigitataGeometry : buildLaminariaGeometry)(31), plants, spots.laminaria),
       fucus: grow(buildFucusGeometry(41), plants, spots.fucus),
       anemones: grow(buildAnemoneGeometry(53), plants, spots.anemones),
       urchins: grow(buildUrchinGeometry(17), urchinMaterial, spots.urchins),

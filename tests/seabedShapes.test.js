@@ -1,0 +1,32 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { buildDigitataGeometry } from '../src/scene/laminaria.js'
+import { buildFracturedBlock } from '../src/scene/fracturedBlock.js'
+
+const finite = (geometry) => geometry.attributes.position.array.every(Number.isFinite)
+  && geometry.attributes.normal.array.every(Number.isFinite)
+
+test('la laminaire coule vers +x (le courant), pas en étoile', () => {
+  for (const seed of [7, 31, 73]) {
+    const geometry = buildDigitataGeometry(seed)
+    assert.ok(finite(geometry))
+    geometry.computeBoundingBox()
+    const { min, max } = geometry.boundingBox
+    assert.ok(max.x > 1.5, `graine ${seed} : ${max.x}`)
+    assert.ok(min.x > -0.4, `graine ${seed} : ${min.x}`)
+    assert.ok(min.y > -0.3, `graine ${seed} : lanière sous le sable (${min.y})`)
+  }
+})
+
+test('le bloc fracturé garde l\'encombrement de la dalle qu\'il remplace', () => {
+  for (const seed of [11, 23, 47, 89]) {
+    const geometry = buildFracturedBlock(seed)
+    assert.ok(finite(geometry))
+    geometry.computeBoundingBox()
+    const { min, max } = geometry.boundingBox
+    for (const [axis, half] of [['x', 0.5], ['y', 0.36], ['z', 0.5]]) {
+      assert.ok(max[axis] > half * 0.7 && max[axis] < half * 1.35, `graine ${seed} ${axis} : ${max[axis]}`)
+      assert.ok(min[axis] < -half * 0.7 && min[axis] > -half * 1.35, `graine ${seed} ${axis} : ${min[axis]}`)
+    }
+  }
+})

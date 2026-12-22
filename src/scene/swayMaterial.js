@@ -28,6 +28,9 @@ export function setCurrentFromView(target, viewHeading) {
   return target.set(Math.cos(angle), Math.sin(angle))
 }
 
+/** Rotation Y qui couche le +x d'une plante dans le sens du courant (rotation de θ : +x part vers (cos θ, 0, −sin θ)). */
+export const currentYaw = (viewHeading) => -(viewAngleOf(viewHeading) + CURRENT_HEADING)
+
 export const SURGE_GLSL = /* glsl */ `
 // Onde lente qui avance dans le sens du courant : deux plantes voisines la
 // lisent au même instant, une plante lointaine avec retard. \`lag\` retarde

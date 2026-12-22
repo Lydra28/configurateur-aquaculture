@@ -5,7 +5,8 @@ import { clamp, lerp, seededRandom } from '../core/math.js'
  * Algues et anémone — d'après les photos fournies par Romain le 30/11/2026
  * (« algue-… », « roche-vie-… »). Géométries communes à `Flora` et au récif.
  *
- * - **Laminaire** : un petit arbre. Une tige sombre, raide, un peu courbe,
+ * - **Laminaire** (celle de `?flore=0` ; l'actuelle est dans `laminaria.js`) :
+ *   un petit arbre. Une tige sombre, raide, un peu courbe,
  *   et tout en haut un bouquet de lanières dorées qui s'ouvrent puis
  *   retombent. (L'ancienne était un éventail plat posé au sol.)
  * - **Fucus** : un buisson dense et arrondi de petites lames fourchues,
@@ -16,7 +17,7 @@ import { clamp, lerp, seededRandom } from '../core/math.js'
  * houle, 0 au pied) et `aSway` (phase), couleurs par sommet.
  */
 
-function createBuilder() {
+export function createBuilder() {
   const positions = [], colors = [], heights = [], phases = [], indices = []
   const vertex = (p, color, sway, phase) => {
     positions.push(p[0], p[1], p[2])
@@ -66,11 +67,11 @@ function createBuilder() {
   }
 }
 
-const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]
+export const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 const unit = (v) => { const n = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / n, v[1] / n, v[2] / n] }
 /** Travers d'un ruban : perpendiculaire au cap `yaw`, vrillé de `twist` autour de la direction `along`. */
-function acrossOf(yaw, along, twist) {
+export function acrossOf(yaw, along, twist) {
   const flat = [-Math.sin(yaw), 0, Math.cos(yaw)]
   const other = cross(unit(along), flat)
   const c = Math.cos(twist), s = Math.sin(twist)

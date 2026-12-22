@@ -3,16 +3,19 @@ import { clamp, lerp, seededRandom } from '../core/math.js'
 import { FLOOR_Y, floorHeight } from './Underwater.js'
 import { ROCK_RIDGES } from './Rocks.js'
 import { leafLight } from './leafLight.js'
-import { createSwayMaterial } from './swayMaterial.js'
+import { createSwayMaterial, currentYaw } from './swayMaterial.js'
 import { buildLaminariaGeometry, buildFucusGeometry } from './algae.js'
+import { buildDigitataGeometry } from './laminaria.js'
+import { buildZosteraGeometry } from './zostera.js'
 
 /**
  * Flore atlantique — famille d'assets reconstruits d'après références.
  *
  * Trois espèces, trois récits :
  * - **Laminaria digitata** (réfs « laminaria digitata 1 & 2 », « algue-… ») :
- *   tige puis bouquet de lanières dorées. L'algue des eaux claires : jaunit avec la
- *   turbidité, disparaît avec la biodiversité. Forêts sur les arêtes rocheuses.
+ *   tige, palme, puis lanières couchées par le courant (`laminaria.js`).
+ *   L'algue des eaux claires : jaunit avec la turbidité, disparaît avec la
+ *   biodiversité. Forêts serrées au pied des blocs, sur les arêtes rocheuses.
  * - **Fucus vésiculeux** (réf « fucus vésiculeux », « algue-fucus-… ») :
  *   buissons olive à pointes jaunes fourchues. La coriace de l'estran : elle
  *   brunit mais résiste plus longtemps que les autres. Sur substrat dur.
@@ -21,9 +24,9 @@ import { buildLaminariaGeometry, buildFucusGeometry } from './algae.js'
  *   recule dès que la turbidité monte — le premier signal visible du déclin.
  *
  * Technique commune : chaque plant est UNE géométrie fusionnée, 3 variantes
- * par espèce, instanciées. Laminaire et fucus viennent de `algae.js` (refaits
- * le 30/11/2026 : tige et bouquet, buisson — ils étaient des éventails
- * plats). La houle est celle de `swayMaterial.js`, partagée avec tout ce
+ * par espèce, instanciées. Le fucus vient de `algae.js`, la laminaire de
+ * `laminaria.js` (`?flore=0` : celle de `algae.js`, en étoile), la zostère
+ * de `zostera.js`. La houle est celle de `swayMaterial.js`, partagée avec tout ce
  * qui est planté : même courant, même onde, aucun coût CPU.
  */
 
@@ -38,89 +41,25 @@ const MEADOWS = [
   { x: 7, z: -71, radius: 30 },
 ]
 
-/** Accumulateur de géométrie : rubans + petits volumes, attributs de houle. */
-function createAccumulator() {
-  const positions = [], colors = [], sways = [], heights = [], indices = []
-  let base = 0
-  return {
-    /** Ruban vertical extrudé en largeur le long de points successifs. */
-    strip(points, halfWidths, color0, color1, swayPhase, swayScale = 1) {
-      for (let i = 0; i < points.length; i++) {
-        const p = points[i]
-        const t = i / (points.length - 1)
-        const w = halfWidths[i]
-        positions.push(p.x - w, p.y, p.z, p.x + w, p.y, p.z)
-        const c = [
-          lerp(color0[0], color1[0], t),
-          lerp(color0[1], color1[1], t),
-          lerp(color0[2], color1[2], t),
-        ]
-        colors.push(...c, ...c)
-        sways.push(swayPhase, swayPhase)
-        const h = t * t * swayScale
-        heights.push(h, h)
-        if (i > 0) {
-          const a = base + (i - 1) * 2
-          indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2)
-        }
-      }
-      base += points.length * 2
-    },
-    build() {
-      const geometry = new THREE.BufferGeometry()
-      geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-      geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
-      geometry.setAttribute('aSway', new THREE.Float32BufferAttribute(sways, 1))
-      geometry.setAttribute('aH', new THREE.Float32BufferAttribute(heights, 1))
-      geometry.setIndex(indices)
-      geometry.computeVertexNormals()
-      return geometry
-    },
-  }
+// Écart de cap entre deux laminaires voisines (rad) : le courant les range sans les aligner.
+const LAMINARIA_SPREAD = 1.1
+
+/** Un pied au bord d'un bloc choisi par `angle` ; `spread` de 0 (contre la roche) à 1 (au large). */
+function besideRock(hosts, angle, spread) {
+  const turn = angle / (Math.PI * 2)
+  const host = hosts[Math.floor(turn * hosts.length) % hosts.length]
+  // les décimales suivantes du même tirage : aucun appel de plus, le reste du décor ne bouge pas
+  const around = ((turn * hosts.length) % 1) * Math.PI * 2
+  const away = host.radius * (0.85 + 1.8 * spread * spread)
+  return { x: host.x + Math.cos(around) * away, z: host.z + Math.sin(around) * away }
 }
-
-/* ------------------------------------------------------------------ */
-/* Zostère marine                                                      */
-/* ------------------------------------------------------------------ */
-
-const ZOSTERA_BASE = [0.08, 0.24, 0.08]
-const ZOSTERA_GREEN = [0.20, 0.46, 0.14]
-const ZOSTERA_BROWN = [0.42, 0.36, 0.16]
-
-function buildZosteraGeometry(seed) {
-  const rnd = seededRandom(seed)
-  const acc = createAccumulator()
-
-  const blades = 6 + Math.floor(rnd() * 4)
-  for (let b = 0; b < blades; b++) {
-    const a = rnd() * Math.PI * 2
-    const leanX = Math.cos(a) * (0.15 + rnd() * 0.4)
-    const leanZ = Math.sin(a) * (0.15 + rnd() * 0.4)
-    const height = 0.5 + rnd() * 0.55
-    const points = []
-    const widths = []
-    for (let i = 0; i <= 5; i++) {
-      const t = i / 5
-      points.push({
-        x: leanX * t * t * height,
-        y: t * height,
-        z: leanZ * t * t * height + b * 0.004,
-      })
-      widths.push(lerp(0.011, 0.006, t))
-    }
-    // certaines pointes brunissent, comme sur la référence
-    const tip = rnd() < 0.4 ? ZOSTERA_BROWN : ZOSTERA_GREEN
-    acc.strip(points, widths, ZOSTERA_BASE, tip, rnd() * 6.28, 1.3)
-  }
-  return acc.build()
-}
-
-/* ------------------------------------------------------------------ */
 
 export class Flora {
   constructor({ laminariaCount = 1250, fucusCount = 680, zosteraCount = 1850, caustics = null,
-    current = { value: new THREE.Vector2(1, 0) } } = {}) {
+    current = { value: new THREE.Vector2(1, 0) }, detailed = true, rocks = [] } = {}) {
     this.group = new THREE.Group()
+    // `detailed: false` : les laminaires en étoile d'avant, pour comparer (`?flore=0`)
+    this._detailed = detailed
     this._time = { value: 0 }
     // Contre-jour des lames (réglage debug) : 0 = l'éclairage d'avant.
     this.glow = 0.2
@@ -141,13 +80,16 @@ export class Flora {
         const mesh = new THREE.InstancedMesh(builder(seed), material, perVariant)
         const vigors = []
         const shades = []
+        const turns = []
         for (let i = 0; i < perVariant; i++) {
           const p = place()
           const scale = (scaleRange[0] + rnd() * (scaleRange[1] - scaleRange[0]))
             * (p.scaleMul ?? 1)
           dummy.position.set(p.x, FLOOR_Y + floorHeight(p.x, p.z) - 0.04, p.z)
           dummy.scale.setScalar(scale)
-          dummy.rotation.y = rnd() * Math.PI * 2
+          const turn = rnd()
+          turns.push(turn)
+          dummy.rotation.y = turn * Math.PI * 2
           dummy.updateMatrix()
           mesh.setMatrixAt(i, dummy.matrix)
           vigors.push(rnd())
@@ -159,10 +101,13 @@ export class Flora {
         const colors = new Float32Array(perVariant * 3)
         mesh.instanceColor = new THREE.InstancedBufferAttribute(colors, 3)
         mesh.instanceColor.setUsage(THREE.DynamicDrawUsage)
-        this._species[kind].push({ mesh, colors, vigors, shades, baseCount: perVariant })
+        this._species[kind].push({ mesh, colors, vigors, shades, turns, baseCount: perVariant })
         this.group.add(mesh)
       }
     }
+
+    // seuls les blocs des arêtes : semées sur tous, les laminaires se diluaient hors du cadre
+    const hosts = detailed ? rocks.filter((r) => RIDGES.some((k) => Math.hypot(r.x - k.x, r.z - k.z) < 32)) : []
 
     // Laminaires : deux plans de profondeur.
     // (Le PREMIER PLAN — grandes lames sombres montant du bas du cadre — a
@@ -170,7 +115,7 @@ export class Flora {
     // sa faune. Le tirage se redistribue sur les plans restants.)
     // - forêts sur les arêtes (52 %) et pieds épars (15 %) — le plan moyen ;
     // - ARRIÈRE-PLAN (33 %) : masses en silhouette dans le voile, au large.
-    plant('laminaria', [7, 31, 73], buildLaminariaGeometry, laminariaCount, () => {
+    plant('laminaria', [7, 31, 73], detailed ? buildDigitataGeometry : buildLaminariaGeometry, laminariaCount, () => {
       const roll = rnd()
       const angle = rnd() * Math.PI * 2
       if (roll < 0.33) {
@@ -183,6 +128,8 @@ export class Flora {
       if (roll < 0.85) {
         const ridge = RIDGES[Math.floor(rnd() * RIDGES.length)]
         const radius = Math.sqrt(rnd()) * 32
+        // la laminaire s'accroche à la roche : quatre sur cinq se serrent autour d'un bloc
+        if (hosts.length && radius < 28.6) return besideRock(hosts, angle, radius / 28.6)
         return { x: ridge.x + Math.cos(angle) * radius, z: ridge.z + Math.sin(angle) * radius }
       }
       const radius = 40 + Math.sqrt(rnd()) * 260
@@ -213,6 +160,23 @@ export class Flora {
       const radius = Math.sqrt(rnd() * rnd()) * m.radius * 1.35
       return { x: m.x + Math.cos(angle) * radius, z: m.z + Math.sin(angle) * radius }
     }, [1.3, 2.6])
+  }
+
+  /** Couche les laminaires dans le sens du courant, une fois le cap verrouillé. */
+  alignToView(viewHeading) {
+    if (!this._detailed) return
+    const yaw = currentYaw(viewHeading)
+    const matrix = new THREE.Matrix4(), position = new THREE.Vector3(), scale = new THREE.Vector3()
+    const quaternion = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0)
+    for (const { mesh, turns } of this._species.laminaria) {
+      turns.forEach((turn, i) => {
+        mesh.getMatrixAt(i, matrix)
+        matrix.decompose(position, quaternion, scale)
+        quaternion.setFromAxisAngle(up, yaw + (turn - 0.5) * LAMINARIA_SPREAD)
+        mesh.setMatrixAt(i, matrix.compose(position, quaternion, scale))
+      })
+      mesh.instanceMatrix.needsUpdate = true
+    }
   }
 
   applyEcosystem(state) {

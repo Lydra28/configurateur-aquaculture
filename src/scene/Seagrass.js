@@ -3,7 +3,7 @@ import { fbm2D } from '../core/valueNoise.js'
 import { clamp, lerp, smoothstep, viewAngleOf } from '../core/math.js'
 import { FLOOR_Y, floorHeight } from './Underwater.js'
 import { leafLight } from './leafLight.js'
-import { createSwayMaterial, CURRENT_HEADING } from './swayMaterial.js'
+import { createSwayMaterial, currentYaw } from './swayMaterial.js'
 
 /**
  * Herbier de zostère — d'après les photos fournies par Romain le 30/11/2026
@@ -199,8 +199,7 @@ export class Seagrass {
           placed = rnd() < clamp((patch + 0.02) * 9, 0, 1) && !this._onRock(x, z)
         }
         dummy.position.set(x, FLOOR_Y + floorHeight(x, z) - 0.03, z)
-        // rotation Y de θ : le +x local part vers (cos θ, 0, −sin θ)
-        dummy.rotation.y = -(viewAngle + CURRENT_HEADING) + (rnd() - 0.5) * 0.6
+        dummy.rotation.y = currentYaw(viewHeading) + (rnd() - 0.5) * 0.6
         // Agrandi, comme toute la flore du décor (vue de loin, façon coupe
         // illustrée) : à l'échelle réelle, une touffe ferait dix pixels.
         // (l'amincissement au bord du cadre est fait par le matériau)

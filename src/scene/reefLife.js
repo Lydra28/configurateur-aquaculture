@@ -51,10 +51,10 @@ function buried(blocks, self, point) {
 }
 
 /** Matrice d'un objet posé en `point`, dressé entre la verticale et la normale. */
-function seat(point, normal, lean, scale, rnd) {
+function seat(point, normal, lean, scale, yaw) {
   const axis = UP.clone().lerp(normal, lean).normalize()
   const quaternion = new THREE.Quaternion().setFromUnitVectors(UP, axis)
-    .multiply(new THREE.Quaternion().setFromAxisAngle(UP, rnd() * Math.PI * 2))
+    .multiply(new THREE.Quaternion().setFromAxisAngle(UP, yaw))
   // légèrement enfoncé : pas de jour entre le pied et la roche
   const position = point.clone().addScaledVector(axis, -0.06 * scale)
   return new THREE.Matrix4().compose(position, quaternion, new THREE.Vector3(scale, scale, scale))
@@ -63,9 +63,10 @@ function seat(point, normal, lean, scale, rnd) {
 /**
  * @param blocks  [{ matrix, inverse, quaternion, scale, radiusAt, host }]
  * @param floorAt (x, z) → hauteur du sable
+ * @param laminariaYaw cap commun des laminaires (le courant) ; null = au hasard
  * @returns { laminaria, fucus, urchins, anemones } : tableaux de Matrix4, mélangés
  */
-export function populateReef(blocks, rnd, floorAt) {
+export function populateReef(blocks, rnd, floorAt, laminariaYaw = null) {
   const out = { laminaria: [], fucus: [], urchins: [], anemones: [] }
   const dir = new THREE.Vector3()
   const randomDir = () => {
@@ -85,14 +86,16 @@ export function populateReef(blocks, rnd, floorAt) {
     }
     return null
   }
-  const group = (block, list, { groups, members, minUp, maxUp, lean, scale }) => {
+  const group = (block, list, { groups, members, minUp, maxUp, lean, scale, yaw = null }) => {
     for (let g = 0; g < groups; g++) {
       const head = pick(block, minUp, maxUp)
       if (!head) continue
       const count = members[0] + Math.floor(rnd() * (members[1] - members[0] + 1))
       for (let m = 0; m < count; m++) {
         const spot = m === 0 ? head : pick(block, minUp - 0.25, maxUp + 0.25, head.dir, 0.3)
-        if (spot) list.push(seat(spot.point, spot.normal, lean, scale[0] + rnd() * (scale[1] - scale[0]), rnd))
+        if (!spot) continue
+        const size = scale[0] + rnd() * (scale[1] - scale[0]), turn = rnd()
+        list.push(seat(spot.point, spot.normal, lean, size, yaw === null ? turn * Math.PI * 2 : yaw + (turn - 0.5) * 1.1))
       }
     }
   }
@@ -103,7 +106,7 @@ export function populateReef(blocks, rnd, floorAt) {
     if (grazed) {
       group(block, out.urchins, { groups: Math.round(size * 0.6), members: [3, 5], minUp: -0.3, maxUp: 0.3, lean: 1, scale: [1.8, 2.6] })
     } else {
-      group(block, out.laminaria, { groups: Math.round(size * 0.9), members: [1, 2], minUp: 0.55, maxUp: 1, lean: 0.25, scale: [1.1, 1.8] })
+      group(block, out.laminaria, { groups: Math.round(size * 0.9), members: [1, 2], minUp: 0.55, maxUp: 1, lean: 0.25, scale: [1.1, 1.8], yaw: laminariaYaw })
     }
     group(block, out.fucus, { groups: Math.round(size * (grazed ? 0.5 : 1.2)), members: [1, 2], minUp: 0.15, maxUp: 0.8, lean: 0.7, scale: [1.2, 2] })
     group(block, out.anemones, { groups: size > 4 ? 2 : 1, members: [3, 6], minUp: -0.1, maxUp: 0.55, lean: 1, scale: [1.2, 2] })

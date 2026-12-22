@@ -1614,3 +1614,13 @@ Cadrage : `cadrage/2026-12-02-cadrage-interface.md` (projet EGX), direction « L
 - Débrayable : `?sable=0`, ou `?debug` › Fond › « Sable beige ».
 - Essayé puis retiré : un grain fin, invisible à plus de 50 m et coûteux (~2 ms sur Radeon intégrée). Sans lui, écart de coût du même ordre que le bruit sur les deux cartes.
 - Limites : l'étoile de mer ressort un peu moins sur un sol clair ; la nuit, le sable tire légèrement vers le brun ; la variation d'une image à l'autre pendant un mouvement de caméra passe de 0,7 à 1,2 niveau sur 255.
+
+## 22/12/2026 — laminaires et rochers plus réalistes (Claude, demande de Romain)
+
+- Laminaires : fini l'étoile régulière qui dessinait un palmier. Une tige, une palme qui se déchire en lanières, toutes couchées du côté du courant (`src/scene/laminaria.js`, d'après « laminaria digitata 1 & 2 »). Elles se serrent au pied des blocs au lieu de pousser isolées sur le sable.
+- Rochers : les dalles pâles et planes deviennent des blocs cassés, aux arêtes usées et fendus (`src/scene/fracturedBlock.js`, d'après « granite marin »), à la même place et au même encombrement.
+- Une seule matière pour les blocs et les massifs (`src/scene/reefRock.js`) : gazon brun-doré sur le dessus, pierre et croûtes roses, fissures, flancs sombres. Le motif ne coule plus en traînées. Silhouette des massifs ébréchée.
+- Fucus, herbier, galets et positions des blocs inchangés. La zostère d'origine passe dans `src/scene/zostera.js` (déplacement seul).
+- Débrayable : `?flore=0` et `?roches=0` ; géométries d'avant vérifiées identiques, sommet par sommet. Les blocs détaillés sont coupés sous `?pbr`.
+- Mesuré en alternance dans la même page (1920×911) : RTX 4060, 9,8 ms avant et 10,2 après à ×1,5, identique à ×1 ; Radeon intégrée, pas plus lent (35,2 → 34,2 et 18,5 → 16,4). Scintillement inchangé (3,28 → 3,25). Mesures faites avant les dernières retouches de placement.
+- Limites : mouvement non jugé à l'œil ; l'herbier reste d'un vert très vif à côté du reste.

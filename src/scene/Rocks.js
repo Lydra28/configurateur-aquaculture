@@ -3,6 +3,8 @@ import { fbm2D } from '../core/valueNoise.js'
 import { clamp, lerp } from '../core/math.js'
 import { FLOOR_Y, floorHeight } from './Underwater.js'
 import { RockDetail } from './RockDetail.js'
+import { buildFracturedBlock } from './fracturedBlock.js'
+import { aimReefPattern, createReefMaterial, reefUniforms } from './reefRock.js'
 import { trialMaterial } from '../render/PbrTrial.js'
 
 /**
@@ -19,7 +21,11 @@ import { trialMaterial } from '../render/PbrTrial.js'
  * le sédiment monte, la vase recouvre tout d'un voile uniforme et la coralline
  * blanchit — la roche « meurt » visuellement sans bouger d'un centimètre.
  *
- * Budget : 4 géométries de bloc partagées (fracture par déplacement de bruit,
+ * Depuis le 22/12/2026 les blocs viennent de `fracturedBlock.js` et portent la
+ * matière du récif (`reefRock.js`) ; les dalles à facettes décrites ci-dessous
+ * et leur `RockDetail` ne servent plus qu'à `?roches=0`. Galets inchangés.
+ *
+ * Budget (d'origine) : 4 géométries de bloc partagées (fracture par déplacement de bruit,
  * flat shading) × ~18 instances + 1 géométrie de galet × ~320 instances.
  * Matériaux Lambert : brouillard de scène et lumières globales s'appliquent
  * tout seuls ; le détail de matière (grain, strates, assise) est greffé par
@@ -90,13 +96,17 @@ function buildPebbleGeometry() {
 }
 
 export class Rocks {
-  constructor({ blockCount = 150, pebbleCount = 650, caustics = null } = {}) {
+  constructor({ blockCount = 150, pebbleCount = 650, caustics = null, detailed = true } = {}) {
+    // `detailed: false` : les dalles à facettes d'avant, pour comparer (`?roches=0`)
+    this._detailed = detailed
+    this.blockUniforms = reefUniforms()
+    this.blockUniforms.uReefSeat.value.set(-0.3, 0.02)
     this.group = new THREE.Group()
     this.detail = new RockDetail()
     const rnd = seededRandom(20260917)
 
     // --- Blocs : 4 variantes de géométrie, instanciées ------------------
-    const variants = [11, 23, 47, 89].map((s) => buildBlockGeometry(s))
+    const variants = [11, 23, 47, 89].map((s) => (detailed ? buildFracturedBlock(s) : buildBlockGeometry(s)))
     const perVariant = Math.ceil(blockCount / variants.length)
     this._blocks = []
     this._blockSeeds = []
@@ -161,10 +171,12 @@ export class Rocks {
 
     const dummy = new THREE.Object3D()
     variants.forEach((geometry, v) => {
-      // flatShading : chaque facette attrape la lumière — sans lui, la dalle
+      // Avant (`?roches=0`), flatShading : chaque facette attrape la lumière — sans lui, la dalle
       // fracturée redevient une masse lisse et sombre.
-      const material = trialMaterial({ flatShading: true }, { roughness: 0.78, metalness: 0, envMapIntensity: 1 })
-      this.detail.patch(material, { halfHeight: BLOCK_HALF_HEIGHT })
+      const material = detailed
+        ? createReefMaterial(this.blockUniforms)
+        : trialMaterial({ flatShading: true }, { roughness: 0.78, metalness: 0, envMapIntensity: 1 })
+      if (!detailed) this.detail.patch(material, { halfHeight: BLOCK_HALF_HEIGHT })
       caustics?.patch(material)
       const mesh = new THREE.InstancedMesh(geometry, material, perVariant)
       const seeds = []
@@ -226,13 +238,25 @@ export class Rocks {
     this.group.add(this.pebbles)
   }
 
+  /** Oriente le motif des blocs, une fois le cap verrouillé. */
+  alignToView(viewHeading) {
+    aimReefPattern(this.blockUniforms, viewHeading)
+  }
+
   applyEcosystem(state) {
     const { sediment, biodiversity } = state
     const dust = clamp(sediment * 0.85, 0, 1)
+    // la vie et la vase des blocs fracturés sont dans leur matière, comme au récif
+    this.blockUniforms.uReefLife.value = clamp(biodiversity * 1.15, 0, 1)
+    this.blockUniforms.uReefSilt.value = clamp(sediment * 1.4, 0, 1)
 
     for (const { mesh, colors, seeds } of this._blocks) {
       for (let i = 0; i < mesh.count; i++) {
         const { r1, r2, shade } = seeds[i]
+        if (this._detailed) { // un peu plus clair ou plus chaud d'un bloc à l'autre
+          colors.set([(0.9 + r1 * 0.25) * shade, (0.88 + r1 * 0.22) * shade, (0.8 + r2 * 0.25) * shade], i * 3)
+          continue
+        }
         // Pierre nue granitique : beige-gris CLAIR — à 25-50 m la lumière
         // résiduelle est bleue, une palette trop basse rend la roche noire.
         const stone = [0.60 + r1 * 0.12, 0.57 + r1 * 0.10, 0.50 + r1 * 0.08]
