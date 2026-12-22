@@ -26,6 +26,13 @@
  *   limite (écran à 50 Hz, navigateur bridé) et la qualité est rendue. On ne
  *   juge qu'en bas, pas cran par cran : avec la synchro verticale, un cran
  *   peut ne rien montrer tant qu'on n'a pas franchi un palier d'affichage.
+ *
+ * SUPPLÉMENT DE NETTETÉ : un écran à 100 % n'offre qu'un point de calcul par
+ * pixel ; les rides fines de la mer s'y effacent et elle paraît floue (vu chez
+ * Romain, 22/12/2026). Quand la machine est à l'aise en pleine qualité, on
+ * calcule plus fin que l'écran, jusqu'à SHARP. C'est un étage à part : il ne
+ * touche ni aux crans ni au compteur d'essais ci-dessus, et au premier
+ * ralentissement on revient d'un coup à la pleine qualité de l'écran.
  */
 
 const SLOW = 1 / 54        // au-delà (en moyenne), on perd la fluidité
@@ -37,6 +44,10 @@ const WORTHWHILE = 0.93    // un cran doit rendre au moins 7 % du temps d'image
 const SATURATED = 1 / 21   // le dt reçu est borné à 1/20 s : au-delà, on ne mesure plus
 const MEMORY_KEY = 'nemo-quality'
 const STABLE = 10          // secondes sans changement avant de retenir un cran
+const SHARP = 1.5          // définition visée même sur un écran à 100 %
+const SHARP_EASE = 180     // images d'aisance avant chaque palier du supplément
+const SHARP_TRIES = 2      // échecs au-delà desquels on n'essaie plus sur cet écran
+const SHARP_PROVEN = 60    // secondes tenues : les échecs d'avant n'étaient que des à-coups
 
 export class AdaptiveResolution {
   /** @param memory stockage (localStorage) où retenir le cran trouvé d'un chargement à l'autre */
@@ -52,6 +63,7 @@ export class AdaptiveResolution {
     this.samples = split.samples
     this.frameTime = 1 / 60 // moyenne glissante du temps d'image
     this._paused = false
+    this._sharpFails = 0
     this.rearm()
     this._recall()
   }
@@ -66,7 +78,10 @@ export class AdaptiveResolution {
       const saved = JSON.parse(this.memory?.getItem(MEMORY_KEY) ?? 'null')
       // (écrit à l'envers : un champ absent donne NaN, qui doit être refusé)
       if (!(Math.abs(saved?.pixels / this._pixels - 1) <= 0.1)) return
-      const pr = Math.min(this.max, Math.max(1, Number(saved.pixelRatio)))
+      // même surface mais autre échelle d'écran (100 % ou 150 %) : autre qualité
+      if (saved.dpr !== undefined && saved.dpr !== devicePixelRatio) return
+      this._sharpFails = Number(saved.sharpFails) || 0
+      const pr = Math.min(this.sharpMax, Math.max(Math.min(1, this.max), Number(saved.pixelRatio)))
       const samples = [0, 2, 4].includes(saved.samples) ? Math.min(saved.samples, this.maxSamples) : this.samples
       if (!Number.isFinite(pr)) return
       this.apply(pr, samples)
@@ -83,8 +98,11 @@ export class AdaptiveResolution {
    */
   rearm() {
     this._pixels = innerWidth * innerHeight * devicePixelRatio ** 2
+    this._dpr = devicePixelRatio
     this.max = Math.min(devicePixelRatio, 2)
-    if (this.pixelRatio > this.max) this.apply(this.max)
+    // le supplément reste proportionné quand le navigateur est dézoomé (ratio < 1)
+    this.sharpMax = Math.max(this.max, Math.min(SHARP, devicePixelRatio * SHARP))
+    if (this.pixelRatio > this.sharpMax) this.apply(this.max)
     this.slowFrames = 0
     this.fastFrames = 0
     this.climbAfter = 600 // frames d'aisance exigées avant de remonter
@@ -101,7 +119,10 @@ export class AdaptiveResolution {
    */
   onResize() {
     const pixels = innerWidth * innerHeight * devicePixelRatio ** 2
-    if (Math.abs(pixels / this._pixels - 1) > 0.1) this.rearm()
+    if (Math.abs(pixels / this._pixels - 1) > 0.1 || devicePixelRatio !== this._dpr) {
+      this._sharpFails = 0
+      this.rearm()
+    }
   }
 
   /** Applique un cran partout où la qualité se décide (rendu + composite). */
@@ -121,13 +142,16 @@ export class AdaptiveResolution {
    * capture vidéo) ne doit pas dégrader les visites suivantes.
    */
   _remember(elapsed) {
-    const level = `${this.pixelRatio}/${this.samples}`
+    const level = `${this.pixelRatio}/${this.samples}/${this._sharpFails}`
     if (level !== this._level) { this._level = level; this._levelSince = elapsed }
+    if (this.pixelRatio > this.max && elapsed - this._levelSince > SHARP_PROVEN) this._sharpFails = 0
     if (level === this._saved || elapsed - this._levelSince < STABLE) return
     this._saved = level
     try {
       const pixels = innerWidth * innerHeight * devicePixelRatio ** 2
-      this.memory?.setItem(MEMORY_KEY, JSON.stringify({ pixels, pixelRatio: this.pixelRatio, samples: this.samples }))
+      this.memory?.setItem(MEMORY_KEY, JSON.stringify({
+        pixels, dpr: devicePixelRatio, pixelRatio: this.pixelRatio, samples: this.samples, sharpFails: this._sharpFails,
+      }))
     } catch { /* stockage plein ou refusé : sans gravité */ }
   }
 
@@ -142,7 +166,7 @@ export class AdaptiveResolution {
   stepDown() {
     if (this.samples > 2) return this.apply(this.pixelRatio, 2)
     if (this.pixelRatio > 1) return this.apply(Math.max(1, this.pixelRatio - 0.25))
-    if (this.samples > 0) return this.apply(1, 0)
+    if (this.samples > 0) return this.apply(Math.min(1, this.pixelRatio), 0)
     return false
   }
 
@@ -152,6 +176,14 @@ export class AdaptiveResolution {
     if (this.pixelRatio < this.max) return this.apply(Math.min(this.max, this.pixelRatio + 0.25))
     if (this.samples < this.maxSamples) return this.apply(this.pixelRatio, this.maxSamples)
     return false
+  }
+
+  /** Un palier de netteté au-delà de l'écran, seulement depuis la pleine qualité. */
+  _sharpen() {
+    if (this._sharpFails >= SHARP_TRIES || this.samples < this.maxSamples) return
+    if (this.pixelRatio < this.max || this.pixelRatio >= this.sharpMax) return
+    this.apply(Math.min(this.sharpMax, this.pixelRatio + 0.25))
+    this.fastFrames = 0
   }
 
   /** À appeler chaque frame avec le dt (borné) et le temps écoulé. */
@@ -193,12 +225,19 @@ export class AdaptiveResolution {
       this.fastFrames = 0
       this._climbedAt = elapsed
       this._settled = 0
+    } else if (this.fastFrames > SHARP_EASE) {
+      this._sharpen()
     }
   }
 
   _descend(elapsed) {
     this.slowFrames = 0
     this.fastFrames = 0
+    if (this.pixelRatio > this.max) {
+      this._sharpFails++
+      this.apply(this.max)
+      return
+    }
     const here = { pixelRatio: this.pixelRatio, samples: this.samples, frameTime: this.frameTime }
     if (this.stepDown()) {
       this._trail.push(here)

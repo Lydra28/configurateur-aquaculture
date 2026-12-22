@@ -196,3 +196,109 @@ test('échauffement et onglet masqué : ignorés, retour d\'onglet compris', () 
   assert.equal(r.frameTime, average)
   assert.equal(levelOf(r), '1.5/4')
 })
+
+/* --- Supplément de netteté : écran à 100 % (un point de calcul par pixel) --- */
+
+function onScreen(dpr, scenario) {
+  globalThis.devicePixelRatio = dpr
+  try { scenario() } finally { globalThis.devicePixelRatio = 1.5 }
+}
+const fast = () => 1 / 60
+const barely = (r) => (r.pixelRatio > 1 ? 1 / 40 : 1 / 60) // tient l'écran, rien de plus
+
+test('écran à 100 %, machine rapide : démarre à 1 puis calcule plus fin que l\'écran', () => {
+  onScreen(1, () => {
+    const r = makeResolution()
+    assert.equal(levelOf(r), '1/4')
+    const { changes } = run(r, fast, 30)
+    assert.equal(levelOf(r), '1.5/4')
+    assert.ok(changes.at(-1).at < 13, `net après ${changes.at(-1).at.toFixed(1)} s`)
+  })
+})
+
+test('écran à 100 %, machine juste : deux essais, puis la pleine qualité de l\'écran', () => {
+  onScreen(1, () => {
+    const r = makeResolution()
+    const { changes, elapsed } = run(r, barely, 300)
+    assert.equal(levelOf(r), '1/4')
+    assert.equal(changes.length, 4, 'deux montées, deux retours')
+    r.rearm() // aller-retour surface / décor : ne redonne pas droit à deux essais
+    assert.equal(run(r, barely, 300, elapsed).changes.length, 0)
+  })
+})
+
+test('supplément refusé : un à-coup ensuite n\'empêche pas de retrouver l\'anticrénelage', () => {
+  onScreen(1, () => {
+    const r = makeResolution()
+    const { elapsed } = run(r, barely, 120)
+    const hiccup = run(r, () => 1 / 45, 4, elapsed)
+    assert.equal(levelOf(r), '1/2')
+    run(r, barely, 200, hiccup.elapsed)
+    assert.equal(levelOf(r), '1/4')
+  })
+})
+
+test('plongée pendant un essai : l\'échec rend quand même la pleine qualité', () => {
+  onScreen(1, () => {
+    const r = makeResolution()
+    let elapsed = 0
+    while (r.pixelRatio === 1) ({ elapsed } = run(r, fast, 0.1, elapsed))
+    r.rearm()
+    run(r, barely, 5, elapsed)
+    assert.equal(levelOf(r), '1/4')
+  })
+})
+
+test('le refus du supplément et l\'échelle de l\'écran sont mémorisés', () => {
+  const store = new Map()
+  const memory = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }
+  onScreen(1, () => {
+    run(makeResolution({ memory }), barely, 120)
+    assert.equal(run(makeResolution({ memory }), barely, 120).changes.length, 0)
+  })
+  // même surface en pixels, autre échelle : le cran retenu ne s'applique pas
+  store.set('nemo-quality', JSON.stringify({ ...JSON.parse(store.get('nemo-quality')), pixels: 1707 * 960 * 2.25 }))
+  assert.equal(levelOf(makeResolution({ memory })), '1.5/4')
+})
+
+test('navigateur dézoomé : le supplément reste proportionné à l\'écran', () => {
+  onScreen(0.5, () => {
+    const r = makeResolution()
+    run(r, fast, 60)
+    assert.equal(levelOf(r), '0.75/4')
+  })
+})
+
+test('navigateur dézoomé : un cran bas mémorisé n\'est pas remonté au chargement', () => {
+  onScreen(0.8, () => {
+    const saved = { pixels: 1707 * 960 * 0.64, dpr: 0.8, pixelRatio: 0.8, samples: 0, sharpFails: 2 }
+    const memory = { getItem: () => JSON.stringify(saved), setItem() {} }
+    assert.equal(levelOf(makeResolution({ memory })), '0.8/0')
+  })
+})
+
+test('changement d\'échelle à surface égale : l\'écran à 150 % retrouve sa pleine qualité', () => {
+  const [w, h] = [innerWidth, innerHeight]
+  onScreen(1, () => {
+    const r = makeResolution()
+    Object.assign(globalThis, { devicePixelRatio: 1.5, innerWidth: w / 1.5, innerHeight: h / 1.5 })
+    r.onResize()
+    run(r, fast, 60)
+    assert.equal(r.max, 1.5)
+    assert.equal(levelOf(r), '1.5/4')
+  })
+  Object.assign(globalThis, { innerWidth: w, innerHeight: h })
+})
+
+test('deux à-coups éloignés ne privent pas une machine rapide du supplément', () => {
+  onScreen(1, () => {
+    const r = makeResolution()
+    let { elapsed } = run(r, fast, 120)
+    for (let i = 0; i < 3; i++) {
+      ({ elapsed } = run(r, () => 1 / 40, 2.6, elapsed))
+      assert.equal(levelOf(r), '1/4')
+      ;({ elapsed } = run(r, fast, 120, elapsed))
+      assert.equal(levelOf(r), '1.5/4')
+    }
+  })
+})
